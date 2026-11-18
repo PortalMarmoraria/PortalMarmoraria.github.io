@@ -64,7 +64,7 @@ const Nuvem = {
         this.pronta=false;
         for(const campo of form.querySelectorAll("input,select"))campo.disabled=true;
         this.editor.disable();gerar.disabled=true;
-        Portal.mensagem("Documento gerado e salvo no banco. Para outro documento, clique em Novo documento. Seu perfil não permite editar este documento salvo.");
+        Portal.mensagem("Documento gerado e salvo no banco. Para outro documento, clique em Novo documento. Sua conta não pode editar este documento salvo.");
       }
       return true;
     }catch(erro){

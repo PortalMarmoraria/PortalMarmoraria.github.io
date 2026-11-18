@@ -66,6 +66,8 @@
   const authenticated = async () => {
     try { await Banco.sessao(); }
     catch (err) {
+      // Senha temporária: vai para "Defina sua senha" (a sessão continua aberta).
+      if (err.codigo === "trocar_senha") { location.replace("definir-senha.html"); return; }
       try { await Banco.sair(); } catch {}
       throw err;
     }
@@ -81,7 +83,11 @@
     report(mode === "code" ? (awaitingCode ? "Confirmando código…" : "Enviando código…") : "Entrando…");
     try {
       if (mode === "password") {
-        await Banco.entrar(account, senha.value);
+        try { await Banco.entrar(account, senha.value); }
+        catch (err) {
+          if (err.codigo === "trocar_senha") { location.replace("definir-senha.html"); return; }
+          throw err;
+        }
         location.replace("../index.html");
       } else if (!awaitingCode) {
         // shouldCreateUser false evita criar contas fora da gestão do administrador.

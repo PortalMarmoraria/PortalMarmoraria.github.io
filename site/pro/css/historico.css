@@ -1,0 +1,93 @@
+/* ==========================================================================
+   Histórico de orçamentos e tela de um orçamento salvo (Etapa 10)
+   ========================================================================== */
+
+/* ---------- Histórico ---------- */
+.hist-filtros .campo-busca { flex: 1 1 100%; }
+.hist-filtros .campo { flex: 0 1 180px; }
+.hist-filtros .hist-campo-material { flex: 0 1 240px; }
+.hist-periodo { display: flex; align-items: center; gap: var(--sp-2); flex: 0 1 auto; }
+.hist-periodo .campo { flex: 0 1 150px; }
+.hist-periodo-rotulo { font-size: var(--fs-sm); color: var(--text-muted); }
+.hist-erro-filtro { padding: 0 var(--sp-4); }
+.hist-erro-filtro:empty { display: none; }
+.hist-erro-filtro:not(:empty) { padding-top: var(--sp-3); }
+
+.hist-numero { color: var(--carrara); font-weight: 500; text-decoration: none; }
+.hist-numero:hover { color: var(--accent-soft); text-decoration: underline; text-underline-offset: 3px; }
+.tabela-historico td.data .produto-detalhes { font-family: var(--font-sans); }
+.hist-vencido { color: var(--warning) !important; }
+.hist-col-descricao { max-width: 340px; }
+.hist-descricao { display: block; color: var(--text); }
+.hist-nota { margin-top: var(--sp-4); }
+
+/* ---------- Orçamento salvo ---------- */
+.ver-cabecalho-numero { display: flex; align-items: center; gap: var(--sp-3); flex-wrap: wrap; margin-top: var(--sp-2); }
+.ver-numero { font-family: var(--font-mono); font-size: var(--fs-xl); font-weight: 500; color: var(--carrara); }
+.ver-layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: var(--sp-6); align-items: start; }
+.ver-coluna { display: grid; gap: var(--sp-5); min-width: 0; }
+.ver-secao-cabecalho { padding: var(--sp-4) var(--sp-6); border-bottom: var(--border); }
+.ver-secao-cabecalho h2 { font-size: var(--fs-lg); font-weight: 800; }
+.ver-secao-corpo { padding: var(--sp-5) var(--sp-6); }
+
+.ver-dados { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--sp-4) var(--sp-6); margin: 0; }
+.ver-dados dt { font-size: var(--fs-xs); font-weight: 600; color: var(--text-subtle); }
+.ver-dados dd { margin: 2px 0 0; color: var(--text); overflow-wrap: anywhere; }
+.ver-dados .ver-largo { grid-column: 1 / -1; }
+.ver-texto { white-space: pre-line; }
+
+.ver-pecas { display: grid; }
+.ver-peca { padding: var(--sp-4) var(--sp-6) var(--sp-5); border-bottom: var(--border); }
+.ver-peca:last-child { border-bottom: 0; }
+.ver-peca-cabecalho { display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-2) var(--sp-4); flex-wrap: wrap; margin-bottom: var(--sp-2); }
+.ver-peca-cabecalho h3 { font-size: var(--fs-base); font-weight: 800; color: var(--carrara); }
+.ver-peca-tipo { font-weight: 600; color: var(--text-muted); }
+.ver-peca-subtotal { font-size: var(--fs-sm); color: var(--text-muted); }
+.ver-peca-subtotal strong { color: var(--carrara); font-size: var(--fs-base); font-weight: 600; }
+.ver-peca-obs { margin-top: var(--sp-2); font-size: var(--fs-sm); color: var(--text-muted); }
+.ver-linhas { margin: 0; padding: 0; list-style: none; display: grid; }
+.ver-linhas > li { display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-4); padding: var(--sp-2) 0; border-top: 1px dashed var(--line); }
+.ver-linhas > li:first-child { border-top: 0; }
+.ver-linha-texto { min-width: 0; }
+.ver-linha-titulo { display: block; color: var(--text); }
+.ver-linha-detalhe { display: block; font-size: var(--fs-xs); color: var(--text-muted); }
+.ver-linha-valor { flex-shrink: 0; font-family: var(--font-mono); font-size: var(--fs-sm); color: var(--text); white-space: nowrap; }
+.nr { white-space: nowrap; }
+.hist-doc { font-family: var(--font-mono); font-size: var(--fs-xs); }
+
+.ver-resumo { position: sticky; top: calc(var(--topo-h) + var(--sp-5)); padding: var(--sp-5); display: grid; gap: var(--sp-4); }
+.ver-resumo h2 { font-size: var(--fs-lg); font-weight: 800; }
+.ver-acoes { display: grid; gap: var(--sp-2); }
+.ver-preservado { padding: var(--sp-3); border: var(--border); border-radius: var(--r-md); background: var(--stone-850); font-size: var(--fs-xs); color: var(--text-muted); }
+.ver-preservado strong { color: var(--text); }
+
+.alerta-sucesso { background: var(--success-tint); border-color: rgba(76, 195, 138, .35); color: #b8f0d3; }
+.alerta-sucesso strong { color: #ffffff; }
+
+@media (max-width: 1099px) {
+  .ver-layout { grid-template-columns: minmax(0, 1fr); }
+  .ver-resumo { position: static; }
+}
+@media (max-width: 767px) {
+  .hist-filtros .campo, .hist-filtros .campo-busca, .hist-filtros .hist-campo-material { flex: 1 1 100%; }
+  .hist-periodo { flex: 1 1 100%; flex-wrap: wrap; }
+  .hist-periodo .campo { flex: 1 1 120px; }
+  .hist-periodo-rotulo { flex-basis: 100%; }
+  .hist-col-descricao { max-width: none; grid-column: 1 / -1; }
+  .ver-secao-cabecalho, .ver-secao-corpo { padding-left: var(--sp-4); padding-right: var(--sp-4); }
+  .ver-peca { padding-left: var(--sp-4); padding-right: var(--sp-4); }
+}
+
+/* ---------- Ações do orçamento salvo (Etapa 11) ---------- */
+.ver-erro-acao { margin-bottom: 0; }
+.ver-travado { padding: var(--sp-3); border: 1px solid rgba(227, 178, 90, .35); border-radius: var(--r-md); background: var(--warning-tint); font-size: var(--fs-sm); color: #f3d9a6; }
+.ver-status { display: grid; gap: var(--sp-2); padding-top: var(--sp-4); border-top: var(--border); }
+.ver-status h3 { font-size: var(--fs-sm); font-weight: 800; color: var(--text); }
+.ver-status-botoes { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.ver-status-botoes .botao { flex: 1 1 140px; }
+.botao-perigo-texto { color: #ffb3b3; }
+.botao-perigo-texto:hover { background: var(--danger-tint); color: #ffd0d0; }
+.ver-historico-status > li { font-size: var(--fs-sm); }
+.ver-historico-status .num { font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--text-muted); }
+.ver-linhas.ver-secao-corpo { padding: var(--sp-3) var(--sp-6); }
+@media (max-width: 767px) { .ver-linhas.ver-secao-corpo { padding-left: var(--sp-4); padding-right: var(--sp-4); } }

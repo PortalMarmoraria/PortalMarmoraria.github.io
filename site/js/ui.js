@@ -18,20 +18,35 @@ const UI = (() => {
     historico: '<path d="M4 5h16M4 12h16M4 19h10"/>',
     usuarios: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 14.8c1.9.7 3.1 2.4 3.5 5.2"/>',
     sair: '<path d="M15 4h3a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-3"/><path d="M10 16l-4-4 4-4M6 12h10"/>',
+    // Módulo de orçamentos e cadastros (Marmoraria Pro)
+    painel: '<rect x="3.5" y="3.5" width="7" height="8" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="5" rx="1.5"/><rect x="13.5" y="11.5" width="7" height="9" rx="1.5"/><rect x="3.5" y="14.5" width="7" height="6" rx="1.5"/>',
+    novo: '<rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M12 8v8M8 12h8"/>',
+    lista: '<path d="M9 6h11M9 12h11M9 18h11"/><circle cx="4.5" cy="6" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="18" r="1"/>',
+    pedra: '<path d="M4 7.5 12 3.5l8 4v9l-8 4-8-4z"/><path d="M8 9.5c2 1.4 3 3.2 3.4 6.4M14.5 8.5c-.6 1.6-.4 3.1.6 4.6"/>',
+    caminhao: '<path d="M3 6.5h11v9H3zM14 9.5h3.5l3 3v3H14"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/>',
+    borda: '<path d="M4 19V9a5 5 0 0 1 5-5h11"/><path d="M8 19v-8a3 3 0 0 1 3-3h9"/><path d="M4 19h4"/>',
+    ferramenta: '<path d="M14.7 6.3a4 4 0 0 0 5 5L12 19a2.1 2.1 0 0 1-3-3l7.7-7.7z"/><path d="M14.7 6.3 17 4l3 3-2.3 2.3"/><path d="m4 20 2-2"/>',
+    clientes: '<circle cx="9" cy="8.5" r="3.5"/><path d="M3 20c.6-3.4 3-5.5 6-5.5s5.4 2.1 6 5.5"/><path d="M16 5.2a3.3 3.3 0 0 1 0 6.6M17.5 14.7c1.9.7 3.1 2.6 3.5 5.3"/>',
     menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
     fechar: '<path d="M6 6l12 12M18 6 6 18"/>'
   };
   const svg = (nome, extra = "") =>
     `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"${extra}>${icones[nome] || ""}</svg>`;
 
-  const atual = document.body.dataset.page || "";
+  // Páginas internas do módulo de orçamentos marcam o item da lista de origem.
+  const SUBPAGINAS = { "pro-orcamento-ver": "pro-historico", "pro-resumo": "pro-historico" };
+  const atual = SUBPAGINAS[document.body.dataset.page] || document.body.dataset.page || "";
   const empresaGuardada = (() => { try { return localStorage.getItem("empresaSelecionada"); } catch { return null; } })();
   const hrefCriar = ["MS", "JD"].includes(empresaGuardada)
     ? rel(`site/tipo.html?empresa=${empresaGuardada}`) : rel("index.html");
 
-  function link(id, pagina, href, rotulo, icone) {
+  function link(id, pagina, href, rotulo, icone, permissao = "") {
     const corrente = atual === pagina ? ' aria-current="page"' : "";
-    return `<a class="sidebar-link"${id ? ` id="${id}"` : ""} href="${href}" data-label="${rotulo}"${corrente}>${svg(icone)}<span class="sidebar-link-label">${rotulo}</span></a>`;
+    // data-permissao: "modulo.acao" (ou várias separadas por "|"): o link aparece
+    // se a conta tiver alguma delas em alguma empresa. Só navegação: quem decide
+    // é o banco (RLS e funções do modelo de níveis).
+    const restrito = permissao ? ` data-permissao="${permissao}" hidden` : "";
+    return `<a class="sidebar-link"${id ? ` id="${id}"` : ""} href="${href}" data-label="${rotulo}"${corrente}${restrito}>${svg(icone)}<span class="sidebar-link-label">${rotulo}</span></a>`;
   }
 
   // ---------- Sidebar ----------
@@ -47,8 +62,22 @@ const UI = (() => {
         <nav class="sidebar-nav" aria-label="Navegação principal">
           <p class="sidebar-section">Documentos</p>
           ${link("", "inicio", rel("index.html"), "Início", "inicio")}
-          ${link("createDocLink", "criar", hrefCriar, "Criar documento", "criar")}
-          ${link("", "historico", rel("site/historico.html"), "Meus documentos", "historico")}
+          ${link("createDocLink", "criar", hrefCriar, "Criar documento", "criar", "documentos.criar")}
+          ${link("", "historico", rel("site/historico.html"), "Meus documentos", "historico", "documentos.visualizar|documentos.criar")}
+          <div class="sidebar-grupo" data-grupo hidden>
+            <p class="sidebar-section">Orçamentos</p>
+            ${link("", "pro-painel", rel("site/pro/painel.html"), "Painel de orçamentos", "painel", "relatorios.visualizar")}
+            ${link("", "pro-orcamento", rel("site/pro/orcamento.html"), "Novo orçamento", "novo", "orcamentos.criar")}
+            ${link("", "pro-historico", rel("site/pro/historico.html"), "Histórico de orçamentos", "lista", "orcamentos.visualizar|orcamentos.criar")}
+          </div>
+          <div class="sidebar-grupo" data-grupo hidden>
+            <p class="sidebar-section">Cadastros</p>
+            ${link("", "pro-produtos", rel("site/pro/produtos.html"), "Produtos", "pedra", "produtos.visualizar")}
+            ${link("", "pro-fornecedores", rel("site/pro/fornecedores.html"), "Fornecedores", "caminhao", "fornecedores.visualizar")}
+            ${link("", "pro-acabamentos", rel("site/pro/acabamentos.html"), "Acabamentos", "borda", "acabamentos.visualizar")}
+            ${link("", "pro-servicos", rel("site/pro/servicos.html"), "Serviços", "ferramenta", "servicos.visualizar")}
+            ${link("", "pro-clientes", rel("site/pro/clientes.html"), "Clientes", "clientes", "clientes.visualizar")}
+          </div>
           <div id="navUsuarios" hidden>
             <p class="sidebar-section">Administração</p>
             ${link("", "usuarios", rel("site/usuarios.html"), "Gerenciar usuários", "usuarios")}
@@ -156,10 +185,18 @@ const UI = (() => {
       document.getElementById("uiUserRole").textContent = Banco.nomePerfil();
       document.getElementById("uiUserAvatar").textContent = (nome[0] || "U").toUpperCase();
     }
+    // Gerenciar usuários: Conta Suprema e administradores.
     const admin = document.getElementById("navUsuarios");
-    if (admin) admin.hidden = !perfil.principal;
+    if (admin) admin.hidden = !Banco.ehAdmin();
+    // Cada link aparece se a conta tiver a permissão em alguma empresa.
+    document.querySelectorAll("#sidebar [data-permissao]").forEach(el => {
+      el.hidden = !el.dataset.permissao.split("|").some(p => Banco.podeEmAlguma(...p.split(".")));
+    });
+    document.querySelectorAll("#sidebar [data-grupo]").forEach(grupo => {
+      grupo.hidden = !grupo.querySelector("[data-permissao]:not([hidden])");
+    });
     const criar = document.getElementById("createDocLink");
-    const empresas = Array.isArray(perfil.empresas) ? perfil.empresas : [];
+    const empresas = (Array.isArray(perfil.empresas) ? perfil.empresas : []).filter(e => Banco.pode(e, "documentos", "criar"));
     if (criar) {
       const preferida = empresas.includes(empresaGuardada) ? empresaGuardada : empresas[0];
       criar.href = preferida ? rel(`site/tipo.html?empresa=${encodeURIComponent(preferida)}`) : rel("index.html");

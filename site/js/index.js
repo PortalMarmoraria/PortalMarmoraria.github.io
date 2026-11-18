@@ -50,14 +50,18 @@ function listarTexto(itens){
       const alvo = document.getElementById(`docs${empresa}`);
       if(!alvo) continue;
       const tipos = empresas.includes(empresa) ? podeCriar(empresa) : [];
-      alvo.textContent = tipos.length ? `Disponível: ${listarTexto(tipos)}` : "Seu perfil não cria documentos nesta empresa";
+      alvo.textContent = tipos.length ? `Disponível: ${listarTexto(tipos)}` : "Sua conta não cria documentos nesta empresa";
     }
 
     const visiveis = ["MS","JD"].filter(e => empresas.includes(e)).length;
     document.getElementById("companyCount").textContent = visiveis === 1 ? "1 empresa liberada" : `${visiveis} empresas liberadas`;
     document.getElementById("semEmpresas").hidden = visiveis > 0;
 
-    if(perfil.principal) document.getElementById("atalhoUsuarios").hidden = false;
+    if(Banco.ehAdmin()) document.getElementById("atalhoUsuarios").hidden = false;
+    // Atalhos do módulo de orçamentos: mesma regra do menu (a permissão real está no banco).
+    for(const atalho of document.querySelectorAll(".shortcut[data-permissao]")){
+      atalho.hidden = !Banco.podeEmAlguma(...atalho.dataset.permissao.split("."));
+    }
   }catch{}
 })();
 
@@ -81,7 +85,7 @@ async function carregarPreviaHistorico(){
     const visiveis = (documentos || []).filter(doc => Banco.permite("ler", doc)).slice(0, 5);
     if(!visiveis.length){
       mostrarEstado("Nenhum documento recente", "Os documentos que você salvar aparecerão aqui. Escolha uma empresa acima para começar.");
-      resumo.textContent = "Nenhum registro disponível para seu perfil";
+      resumo.textContent = "Nenhum registro disponível para sua conta";
       return;
     }
     const nomes = {contrato:"Contrato", recibo:"Recibo", orcamento:"Orçamento"};

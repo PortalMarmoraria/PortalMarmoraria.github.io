@@ -1,0 +1,50 @@
+/* ==========================================================================
+   Estilos específicos de cada tela.
+   ========================================================================== */
+.pagina.pagina-larga { max-width: 1520px; }
+
+/* ---------- Produtos ---------- */
+.tabela-produtos .codigo { font-size: var(--fs-sm); font-weight: 500; color: var(--accent-soft); white-space: nowrap; }
+.produto-nome { display: block; color: var(--carrara); font-weight: 700; }
+.produto-detalhes { display: block; margin-top: 2px; font-size: var(--fs-xs); color: var(--text-muted); }
+.tabela-produtos tr.inativo td { color: var(--text-subtle); }
+.tabela-produtos tr.inativo .produto-nome,
+.tabela-produtos tr.inativo .codigo,
+.tabela-produtos tr.inativo .destaque { color: var(--text-muted); }
+
+.indicadores-preco { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-2); align-self: start; margin-top: 25px; }
+.indicadores-preco > div { padding: 7px var(--sp-3); border: var(--border); border-radius: var(--r-md); background: var(--stone-850); }
+.indicadores-preco span { display: block; font-size: var(--fs-xs); color: var(--text-subtle); }
+.indicadores-preco strong { display: block; font-size: var(--fs-base); font-weight: 500; color: var(--carrara); }
+.indicadores-preco strong.negativo { color: var(--danger); }
+
+.metadados { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-4); margin: 0; padding-top: var(--sp-4); border-top: var(--border); }
+.metadados dt { font-size: var(--fs-xs); color: var(--text-subtle); }
+.metadados dd { margin: 2px 0 0; font-size: var(--fs-sm); color: var(--text); font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+@media (max-width: 859px) {
+  .tabela-produtos td[data-rotulo="Código"],
+  .tabela-produtos td[data-rotulo="Produto"] { grid-column: 1 / -1; }
+  .tabela-produtos td[data-rotulo="Código"]::before,
+  .tabela-produtos td[data-rotulo="Produto"]::before { display: none; }
+  .tabela-produtos td[data-rotulo="Produto"] { margin-top: -6px; }
+}
+@media (max-width: 767px) {
+  .indicadores-preco { margin-top: 0; }
+  .metadados { grid-template-columns: minmax(0, 1fr); gap: var(--sp-2); }
+}
+
+/* ---------- Fornecedores e preços de compra ---------- */
+.custo-origem { display: block; margin-top: 2px; font-family: var(--font-sans); font-size: var(--fs-xs); color: var(--info); white-space: normal; }
+.resumo-custo { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); flex-wrap: wrap; margin-bottom: var(--sp-4); padding: var(--sp-3) var(--sp-4); border: var(--border); border-radius: var(--r-md); background: var(--stone-850); font-size: var(--fs-sm); color: var(--text-muted); }
+.resumo-custo strong { color: var(--carrara); font-weight: 600; }
+.selos { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.selos:empty { display: none; }
+.tabela-comparacao td.acoes { display: table-cell; }
+.form-preco { margin-top: var(--sp-6); padding-top: var(--sp-5); border-top: var(--border); }
+.form-preco .grupo { margin-bottom: 0; }
+@media (max-width: 859px) { .tabela-comparacao td.acoes { display: flex; } }
+.grade-preco { display: grid; grid-template-columns: minmax(0, 1fr) 190px auto; gap: var(--sp-3); align-items: end; }
+@media (max-width: 767px) { .grade-preco { grid-template-columns: minmax(0, 1fr); } }
+.tabela td.contato .num { text-align: left; }
+.grade-campos + .metadados { margin-top: var(--sp-6); }

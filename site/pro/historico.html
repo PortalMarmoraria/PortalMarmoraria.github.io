@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0a0b0c">
+  <title>Histórico · Portal Marmoraria</title>
+  <meta name="description" content="Consulte os orçamentos salvos, com filtros por número, cliente, data, material e status.">
+  <link rel="icon" type="image/png" href="../../img/portal-simbolo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Visual do Portal (padrão) -->
+  <link rel="stylesheet" href="../css/tokens.css">
+  <link rel="stylesheet" href="../css/base.css">
+  <link rel="stylesheet" href="../css/layout.css">
+  <link rel="stylesheet" href="../css/components.css">
+  <!-- Módulo de orçamentos (Marmoraria Pro), ajustado ao visual do Portal -->
+  <link rel="stylesheet" href="css/pro.css">
+  <link rel="stylesheet" href="css/componentes.css">
+  <link rel="stylesheet" href="css/paginas.css">
+  <link rel="stylesheet" href="css/historico.css">
+  <script>document.documentElement.classList.add("auth-pending");</script>
+  <script type="module" src="js/paginas/historico.js"></script>
+</head>
+<body data-page="pro-historico">
+  <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
+  <div class="app-layout">
+    <aside class="sidebar" id="sidebar" aria-label="Menu lateral"></aside>
+    <div class="app-main">
+      <header class="topbar">
+        <nav class="topbar-context" aria-label="Você está em">
+          <a href="../../index.html">Início</a><span class="sep" aria-hidden="true">/</span><a href="painel.html">Orçamentos</a><span class="sep" aria-hidden="true">/</span><strong>Histórico de orçamentos</strong>
+        </nav>
+      </header>
+
+      <main id="conteudo" class="page page-wide mpro" tabindex="-1">
+        <header class="pagina-cabecalho">
+          <div>
+            <h1>Histórico</h1>
+            <p>Orçamentos salvos, do mais recente para o mais antigo. Cada um guarda os preços do dia em que foi feito.</p>
+          </div>
+          <div class="pagina-acoes">
+            <div class="segmentado" id="empresas" role="radiogroup" aria-label="Empresa" hidden></div>
+            <a class="botao botao-primario" href="orcamento.html" data-permissao="orcamentos.criar">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+              Novo orçamento
+            </a>
+          </div>
+        </header>
+
+        <div class="alerta alerta-erro" id="erroGeral" role="alert" hidden></div>
+
+        <section class="painel" aria-labelledby="tituloLista">
+          <h2 class="sr-only" id="tituloLista">Orçamentos salvos</h2>
+          <form class="barra-filtros hist-filtros" id="filtros" role="search" aria-label="Filtrar orçamentos">
+            <label class="campo campo-busca">
+              <span class="sr-only">Pesquisar</span>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>
+              <input type="search" id="busca" name="busca" class="entrada" placeholder="Número, cliente ou CPF/CNPJ" autocomplete="off">
+            </label>
+            <label class="campo">
+              <span class="sr-only">Status</span>
+              <select id="filtroStatus" name="status" class="entrada">
+                <option value="">Todos os status</option>
+              </select>
+            </label>
+            <label class="campo hist-campo-material">
+              <span class="sr-only">Material</span>
+              <select id="filtroMaterial" name="material" class="entrada">
+                <option value="">Todos os materiais</option>
+              </select>
+            </label>
+            <div class="hist-periodo" role="group" aria-labelledby="rotuloPeriodo">
+              <span id="rotuloPeriodo" class="hist-periodo-rotulo">Período</span>
+              <label class="campo">
+                <span class="sr-only">Data inicial</span>
+                <input type="date" id="filtroDe" name="de" class="entrada entrada-mono">
+              </label>
+              <span aria-hidden="true" class="muted">a</span>
+              <label class="campo">
+                <span class="sr-only">Data final</span>
+                <input type="date" id="filtroAte" name="ate" class="entrada entrada-mono">
+              </label>
+            </div>
+            <button type="button" class="botao botao-fantasma botao-pequeno" id="limparFiltros" hidden>Limpar filtros</button>
+            <p class="barra-filtros-contagem" id="contagem" aria-live="polite"></p>
+          </form>
+          <p class="campo-erro hist-erro-filtro" id="erroFiltro" role="alert"></p>
+
+          <div class="tabela-rolagem">
+            <table class="tabela tabela-historico" aria-describedby="contagem">
+              <thead>
+                <tr>
+                  <th scope="col">Número</th>
+                  <th scope="col">Data</th>
+                  <th scope="col">Cliente</th>
+                  <th scope="col">Descrição e materiais</th>
+                  <th scope="col" class="num">Peças</th>
+                  <th scope="col" class="num">Total</th>
+                  <th scope="col">Status</th>
+                  <th scope="col"><span class="sr-only">Ações</span></th>
+                </tr>
+              </thead>
+              <tbody id="linhas"></tbody>
+            </table>
+          </div>
+
+          <div class="estado-vazio" id="vazio" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h7l4 4V20a.5.5 0 0 1-.5.5h-10A.5.5 0 0 1 7 20z"/><path d="M14 3.5V8h4M9.5 12.5h5M9.5 16h5"/></svg>
+            <h3 id="vazioTitulo">Nenhum orçamento salvo</h3>
+            <p id="vazioTexto"></p>
+            <a class="botao botao-secundario" id="vazioNovo" href="orcamento.html" data-permissao="orcamentos.criar">Fazer um orçamento</a>
+            <button type="button" class="botao botao-secundario" id="vazioLimpar" hidden>Limpar filtros</button>
+          </div>
+
+          <nav class="paginacao" id="paginacao" aria-label="Páginas" hidden>
+            <button type="button" class="botao botao-fantasma botao-pequeno" id="paginaAnterior">Anterior</button>
+            <span id="paginaAtual" class="num"></span>
+            <button type="button" class="botao botao-fantasma botao-pequeno" id="paginaSeguinte">Próxima</button>
+          </nav>
+        </section>
+        <p class="nota hist-nota">O total de um orçamento é o valor proposto ao cliente, não uma venda. Editar, duplicar e mudar o status chegam na Etapa 11.</p>
+      </main>
+
+      <footer class="app-footer">© <span id="ano"></span> Portal Marmoraria · Desenvolvido por <strong>Eduardo Mathias</strong></footer>
+    </div>
+  </div>
+
+
+  <div class="avisos" id="avisos" role="status" aria-live="polite"></div>
+
+  <!-- Sessão, menu e proteção: os mesmos de todas as páginas do Portal -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.102.0/dist/umd/supabase.js"></script>
+  <script src="../js/config.js"></script>
+  <script src="../js/banco.js"></script>
+  <script src="../js/ui.js"></script>
+  <script src="../js/proteger.js"></script>
+</body>
+</html>

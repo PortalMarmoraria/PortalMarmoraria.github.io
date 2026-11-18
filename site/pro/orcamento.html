@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0a0b0c">
+  <title>Novo orçamento · Portal Marmoraria</title>
+  <meta name="description" content="Monte o orçamento peça por peça e acompanhe o total em tempo real.">
+  <link rel="icon" type="image/png" href="../../img/portal-simbolo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Visual do Portal (padrão) -->
+  <link rel="stylesheet" href="../css/tokens.css">
+  <link rel="stylesheet" href="../css/base.css">
+  <link rel="stylesheet" href="../css/layout.css">
+  <link rel="stylesheet" href="../css/components.css">
+  <!-- Módulo de orçamentos (Marmoraria Pro), ajustado ao visual do Portal -->
+  <link rel="stylesheet" href="css/pro.css">
+  <link rel="stylesheet" href="css/componentes.css">
+  <link rel="stylesheet" href="css/paginas.css">
+  <link rel="stylesheet" href="css/orcamento.css">
+  <script>document.documentElement.classList.add("auth-pending");</script>
+  <script type="module" src="js/paginas/orcamento.js"></script>
+</head>
+<body data-page="pro-orcamento">
+  <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
+  <div class="app-layout">
+    <aside class="sidebar" id="sidebar" aria-label="Menu lateral"></aside>
+    <div class="app-main">
+      <header class="topbar">
+        <nav class="topbar-context" aria-label="Você está em">
+          <a href="../../index.html">Início</a><span class="sep" aria-hidden="true">/</span><a href="painel.html">Orçamentos</a><span class="sep" aria-hidden="true">/</span><strong>Novo orçamento</strong>
+        </nav>
+      </header>
+
+      <main id="conteudo" class="page page-wide mpro" tabindex="-1">
+        <header class="pagina-cabecalho">
+          <div>
+            <h1 id="titulo">Novo orçamento</h1>
+            <p id="subtitulo">Monte o orçamento peça por peça. O total é recalculado a cada alteração.</p>
+          </div>
+          <div class="pagina-acoes">
+            <div class="segmentado" id="empresas" role="radiogroup" aria-label="Empresa" hidden></div>
+          </div>
+        </header>
+
+        <div class="alerta alerta-erro" id="erroGeral" role="alert" hidden></div>
+
+        <div class="orc-layout" id="editor" aria-busy="true">
+          <div class="orc-coluna">
+
+            <!-- 1. Cliente -->
+            <section class="painel orc-secao" aria-labelledby="secCliente">
+              <header class="orc-secao-cabecalho">
+                <span class="orc-passo" aria-hidden="true">1</span>
+                <h2 id="secCliente">Cliente</h2>
+              </header>
+              <div class="orc-secao-corpo">
+                <div id="clienteBusca" class="campo">
+                  <label for="buscaCliente">Pesquisar cliente</label>
+                  <div class="combobox">
+                    <input id="buscaCliente" class="entrada" autocomplete="off" placeholder="Nome, CPF/CNPJ ou telefone" aria-describedby="clienteErro">
+                    <ul id="listaClientes" class="combobox-lista" hidden></ul>
+                  </div>
+                  <p class="campo-erro" id="clienteErro"></p>
+                </div>
+                <div id="clienteEscolhido" class="cliente-cartao" hidden>
+                  <div>
+                    <strong id="clienteNome"></strong>
+                    <span id="clienteDetalhes" class="produto-detalhes"></span>
+                  </div>
+                  <div class="cliente-acoes">
+                    <button type="button" class="botao botao-fantasma botao-pequeno" id="editarCliente">Editar dados</button>
+                    <button type="button" class="botao botao-secundario botao-pequeno" id="trocarCliente">Trocar cliente</button>
+                  </div>
+                </div>
+              </div>
+            </section>
+
+            <!-- 2. Dados gerais -->
+            <section class="painel orc-secao" aria-labelledby="secDados">
+              <header class="orc-secao-cabecalho">
+                <span class="orc-passo" aria-hidden="true">2</span>
+                <h2 id="secDados">Dados do orçamento</h2>
+              </header>
+              <div class="orc-secao-corpo grade-campos">
+                <div class="campo span-2">
+                  <label for="numero">Número</label>
+                  <input id="numero" class="entrada entrada-mono" value="Gerado ao salvar" readonly aria-describedby="numeroAjuda">
+                  <p class="campo-ajuda" id="numeroAjuda">Sequencial por empresa e ano.</p>
+                </div>
+                <div class="campo span-2">
+                  <label for="data">Data <span class="obrigatorio" aria-hidden="true">*</span></label>
+                  <input id="data" type="date" class="entrada entrada-mono" data-geral="data" required aria-describedby="dataErro">
+                  <p class="campo-erro" id="dataErro"></p>
+                </div>
+                <div class="campo span-2">
+                  <label for="validade">Validade</label>
+                  <input id="validade" type="date" class="entrada entrada-mono" data-geral="validade" aria-describedby="validadeErro">
+                  <p class="campo-erro" id="validadeErro"></p>
+                </div>
+                <div class="campo span-6">
+                  <label for="descricao">Descrição do serviço</label>
+                  <input id="descricao" class="entrada" data-geral="descricao" maxlength="500" placeholder="Ex.: Cozinha e área gourmet">
+                </div>
+              </div>
+            </section>
+
+            <!-- 3. Peças -->
+            <section class="painel orc-secao" aria-labelledby="secPecas">
+              <header class="orc-secao-cabecalho">
+                <span class="orc-passo" aria-hidden="true">3</span>
+                <h2 id="secPecas">Peças</h2>
+                <p class="orc-secao-dica">Serviços como furos e recortes são opcionais em cada peça.</p>
+              </header>
+              <div class="alerta alerta-info orc-aviso-precos" id="avisoPrecos" hidden>
+                <p id="avisoPrecosTexto"></p>
+                <button type="button" class="botao botao-secundario botao-pequeno" id="usarPrecosAtuais">Ver e usar preços atuais</button>
+              </div>
+              <div id="pecas" class="orc-pecas"></div>
+              <p class="campo-erro orc-erro-pecas" id="pecasErro"></p>
+              <div class="orc-secao-rodape">
+                <button type="button" class="botao botao-secundario" id="adicionarPeca">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+                  Adicionar peça
+                </button>
+              </div>
+            </section>
+
+            <!-- 4. Serviços gerais -->
+            <section class="painel orc-secao" aria-labelledby="secGerais">
+              <header class="orc-secao-cabecalho">
+                <span class="orc-passo" aria-hidden="true">4</span>
+                <h2 id="secGerais">Serviços do orçamento</h2>
+                <p class="orc-secao-dica">Frete, instalação, deslocamento… cobrados uma vez, para o orçamento todo.</p>
+              </header>
+              <div class="orc-secao-corpo">
+                <div id="servicosGerais" class="orc-servicos"></div>
+                <button type="button" class="botao botao-fantasma botao-pequeno" id="adicionarServicoGeral">+ Adicionar serviço do orçamento</button>
+              </div>
+            </section>
+
+            <!-- 5. Condições -->
+            <section class="painel orc-secao" aria-labelledby="secCondicoes">
+              <header class="orc-secao-cabecalho">
+                <span class="orc-passo" aria-hidden="true">5</span>
+                <h2 id="secCondicoes">Valores e condições</h2>
+              </header>
+              <div class="orc-secao-corpo grade-campos">
+                <div class="campo span-2">
+                  <label for="descontoPercentual">Desconto (%)</label>
+                  <div class="entrada-sufixo">
+                    <input id="descontoPercentual" class="entrada entrada-mono" data-geral="descontoPercentual" inputmode="decimal" autocomplete="off" placeholder="0" aria-describedby="descontoPercentualErro">
+                    <span aria-hidden="true">%</span>
+                  </div>
+                  <p class="campo-erro" id="descontoPercentualErro"></p>
+                </div>
+                <div class="campo span-2">
+                  <label for="descontoValor">Desconto (R$)</label>
+                  <div class="entrada-moeda">
+                    <span aria-hidden="true">R$</span>
+                    <input id="descontoValor" class="entrada entrada-mono" data-geral="descontoValor" data-moeda inputmode="decimal" autocomplete="off" placeholder="0,00" aria-describedby="descontoValorErro">
+                  </div>
+                  <p class="campo-erro" id="descontoValorErro"></p>
+                </div>
+                <div class="campo span-2">
+                  <label for="acrescimo">Acréscimo (R$)</label>
+                  <div class="entrada-moeda">
+                    <span aria-hidden="true">R$</span>
+                    <input id="acrescimo" class="entrada entrada-mono" data-geral="acrescimo" data-moeda inputmode="decimal" autocomplete="off" placeholder="0,00" aria-describedby="acrescimoErro">
+                  </div>
+                  <p class="campo-erro" id="acrescimoErro"></p>
+                </div>
+                <div class="campo span-3">
+                  <label for="condicoesPagamento">Condições de pagamento</label>
+                  <textarea id="condicoesPagamento" class="entrada" data-geral="condicoesPagamento" rows="3" maxlength="1000" placeholder="Ex.: 50% na aprovação e 50% na instalação"></textarea>
+                </div>
+                <div class="campo span-3">
+                  <label for="observacoes">Observações</label>
+                  <textarea id="observacoes" class="entrada" data-geral="observacoes" rows="3" maxlength="4000"></textarea>
+                </div>
+              </div>
+            </section>
+          </div>
+
+          <!-- Resumo (fixo ao lado no computador) -->
+          <aside class="painel orc-resumo" aria-labelledby="secResumo">
+            <h2 id="secResumo">Resumo</h2>
+            <dl class="orc-totais" aria-live="polite">
+              <div><dt>Materiais</dt><dd class="num" id="totalMateriais">R$ 0,00</dd></div>
+              <div><dt>Acabamentos</dt><dd class="num" id="totalAcabamentos">R$ 0,00</dd></div>
+              <div><dt>Serviços das peças</dt><dd class="num" id="totalServicosPecas">R$ 0,00</dd></div>
+              <div><dt>Serviços do orçamento</dt><dd class="num" id="totalServicosGerais">R$ 0,00</dd></div>
+              <div class="orc-subtotal"><dt>Subtotal</dt><dd class="num" id="totalSubtotal">R$ 0,00</dd></div>
+              <div><dt>Descontos</dt><dd class="num" id="totalDescontos">R$ 0,00</dd></div>
+              <div><dt>Acréscimos</dt><dd class="num" id="totalAcrescimo">R$ 0,00</dd></div>
+              <div class="orc-total"><dt>Total</dt><dd class="num" id="totalGeral">R$ 0,00</dd></div>
+            </dl>
+            <p class="orc-contagem" id="contagemPecas"></p>
+            <div class="orc-pendencias" id="pendencias" tabindex="-1" hidden>
+              <h3 id="pendenciasTitulo"></h3>
+              <ul id="pendenciasLista"></ul>
+            </div>
+            <div class="alerta alerta-erro orc-erro-salvar" id="erroSalvar" role="alert" hidden></div>
+            <div class="orc-acoes">
+              <button type="button" class="botao botao-primario" id="salvar">Salvar orçamento</button>
+              <button type="button" class="botao botao-secundario" id="conferir">Conferir pendências</button>
+              <button type="button" class="botao botao-fantasma" id="limpar">Limpar tudo</button>
+              <a class="botao botao-fantasma" id="cancelarEdicao" href="historico.html" hidden>Cancelar e voltar</a>
+            </div>
+            <p class="nota" id="notaSalvar">Ao salvar, o orçamento recebe o número, fica no Histórico como rascunho e guarda os preços mostrados aqui.</p>
+          </aside>
+        </div>
+
+        <!-- Barra do total no celular -->
+        <div class="orc-barra-total" aria-hidden="true">
+          <span>Total</span>
+          <strong class="num" id="barraTotal">R$ 0,00</strong>
+        </div>
+      </main>
+
+      <footer class="app-footer">© <span id="ano"></span> Portal Marmoraria · Desenvolvido por <strong>Eduardo Mathias</strong></footer>
+    </div>
+  </div>
+
+
+  <datalist id="tiposPeca"></datalist>
+  <div class="avisos" id="avisos" role="status" aria-live="polite"></div>
+
+  <!-- Sessão, menu e proteção: os mesmos de todas as páginas do Portal -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.102.0/dist/umd/supabase.js"></script>
+  <script src="../js/config.js"></script>
+  <script src="../js/banco.js"></script>
+  <script src="../js/ui.js"></script>
+  <script src="../js/proteger.js"></script>
+</body>
+</html>

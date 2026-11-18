@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0a0b0c">
+  <title>Resumo do orçamento · Portal Marmoraria</title>
+  <meta name="description" content="Resumo comercial do orçamento para entregar ao cliente, pronto para imprimir ou salvar em PDF.">
+  <link rel="icon" type="image/png" href="../../img/portal-simbolo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Visual do Portal (padrão) -->
+  <link rel="stylesheet" href="../css/tokens.css">
+  <link rel="stylesheet" href="../css/base.css">
+  <link rel="stylesheet" href="../css/layout.css">
+  <link rel="stylesheet" href="../css/components.css">
+  <!-- Módulo de orçamentos (Marmoraria Pro), ajustado ao visual do Portal -->
+  <link rel="stylesheet" href="css/pro.css">
+  <link rel="stylesheet" href="css/componentes.css">
+  <link rel="stylesheet" href="css/paginas.css">
+  <link rel="stylesheet" href="css/resumo.css">
+  <script>document.documentElement.classList.add("auth-pending");</script>
+  <script type="module" src="js/paginas/resumo.js"></script>
+</head>
+<body data-page="pro-resumo">
+  <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
+  <div class="app-layout">
+    <aside class="sidebar" id="sidebar" aria-label="Menu lateral"></aside>
+    <div class="app-main">
+      <header class="topbar">
+        <nav class="topbar-context" aria-label="Você está em">
+          <a href="../../index.html">Início</a><span class="sep" aria-hidden="true">/</span><a href="painel.html">Orçamentos</a><span class="sep" aria-hidden="true">/</span><strong>Resumo do orçamento</strong>
+        </nav>
+      </header>
+
+      <main id="conteudo" class="page page-wide mpro" tabindex="-1">
+        <header class="pagina-cabecalho">
+          <div>
+            <h1>Resumo do orçamento</h1>
+            <p>O que o cliente recebe. Custos, margens e códigos internos nunca aparecem aqui.</p>
+          </div>
+          <div class="pagina-acoes">
+            <a class="botao botao-secundario" id="voltar" href="historico.html">Voltar ao orçamento</a>
+          </div>
+        </header>
+
+        <div class="alerta alerta-erro" id="erroGeral" role="alert" hidden></div>
+
+        <div id="area" hidden>
+          <div class="resumo-barra painel" role="group" aria-label="Opções do resumo">
+            <label class="resumo-opcao"><input type="checkbox" id="mostrarValores" checked> Mostrar o valor de cada peça</label>
+            <label class="resumo-opcao"><input type="checkbox" id="mostrarCalculo"> Mostrar o cálculo de cada valor</label>
+            <div class="resumo-barra-acoes">
+              <button type="button" class="botao botao-secundario" id="editarEmpresa">Dados da empresa</button>
+              <button type="button" class="botao botao-primario" id="imprimir">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V3.5h10V9M7 17H4.5V10a1 1 0 0 1 1-1h13a1 1 0 0 1 1 1v7H17"/><path d="M7 14h10v6.5H7z"/></svg>
+                Imprimir ou salvar PDF
+              </button>
+            </div>
+          </div>
+          <div class="alerta alerta-aviso" id="alertaStatus" hidden></div>
+          <div class="alerta alerta-info" id="alertaEmpresa" hidden>
+            <p>O cabeçalho mostra só o nome da empresa. Preencha CNPJ, telefone e endereço em "Dados da empresa".</p>
+          </div>
+
+          <article class="folha" id="folha" aria-label="Documento do orçamento"></article>
+        </div>
+      </main>
+
+      <footer class="app-footer">© <span id="ano"></span> Portal Marmoraria · Desenvolvido por <strong>Eduardo Mathias</strong></footer>
+    </div>
+  </div>
+
+
+  <dialog class="dialogo dialogo-largo" id="dialogoEmpresa" aria-labelledby="dialogoEmpresaTitulo">
+    <form id="formEmpresa" novalidate>
+      <header class="dialogo-cabecalho">
+        <div>
+          <h2 id="dialogoEmpresaTitulo">Dados da empresa</h2>
+          <p class="dialogo-subtitulo" id="dialogoEmpresaSubtitulo">Aparecem no cabeçalho de todos os resumos desta empresa.</p>
+        </div>
+        <button type="button" class="botao botao-icone" data-fechar aria-label="Fechar">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </header>
+      <div class="dialogo-corpo">
+        <div class="alerta alerta-erro" id="erroFormularioEmpresa" role="alert" hidden></div>
+        <div class="grade-campos">
+          <div class="campo span-3">
+            <label for="emp_nome">Nome da empresa <span class="obrigatorio" aria-hidden="true">*</span></label>
+            <input id="emp_nome" name="nome" class="entrada" maxlength="120" required autocomplete="organization" aria-describedby="emp_nomeErro">
+            <p class="campo-erro" id="emp_nomeErro"></p>
+          </div>
+          <div class="campo span-3">
+            <label for="emp_razao_social">Razão social</label>
+            <input id="emp_razao_social" name="razao_social" class="entrada" maxlength="200" aria-describedby="emp_razao_socialErro">
+            <p class="campo-erro" id="emp_razao_socialErro"></p>
+          </div>
+          <div class="campo span-2">
+            <label for="emp_cnpj">CNPJ</label>
+            <input id="emp_cnpj" name="cnpj" class="entrada entrada-mono" inputmode="numeric" maxlength="18" autocomplete="off" aria-describedby="emp_cnpjErro">
+            <p class="campo-erro" id="emp_cnpjErro"></p>
+          </div>
+          <div class="campo span-2">
+            <label for="emp_telefone">Telefone</label>
+            <input id="emp_telefone" name="telefone" type="tel" class="entrada entrada-mono" maxlength="20" aria-describedby="emp_telefoneErro">
+            <p class="campo-erro" id="emp_telefoneErro"></p>
+          </div>
+          <div class="campo span-2">
+            <label for="emp_whatsapp">WhatsApp</label>
+            <input id="emp_whatsapp" name="whatsapp" type="tel" class="entrada entrada-mono" maxlength="20" aria-describedby="emp_whatsappErro">
+            <p class="campo-erro" id="emp_whatsappErro"></p>
+          </div>
+          <div class="campo span-3">
+            <label for="emp_email">E-mail</label>
+            <input id="emp_email" name="email" type="email" class="entrada" maxlength="200" aria-describedby="emp_emailErro">
+            <p class="campo-erro" id="emp_emailErro"></p>
+          </div>
+          <div class="campo span-3">
+            <label for="emp_site">Site ou Instagram</label>
+            <input id="emp_site" name="site" class="entrada" maxlength="200" aria-describedby="emp_siteErro">
+            <p class="campo-erro" id="emp_siteErro"></p>
+          </div>
+          <div class="campo span-6">
+            <label for="emp_endereco">Endereço</label>
+            <input id="emp_endereco" name="endereco" class="entrada" maxlength="300" placeholder="Rua, número, bairro" aria-describedby="emp_enderecoErro">
+            <p class="campo-erro" id="emp_enderecoErro"></p>
+          </div>
+          <div class="campo span-3">
+            <label for="emp_cidade">Cidade</label>
+            <input id="emp_cidade" name="cidade" class="entrada" maxlength="120" aria-describedby="emp_cidadeErro">
+            <p class="campo-erro" id="emp_cidadeErro"></p>
+          </div>
+          <div class="campo span-1">
+            <label for="emp_uf">Estado</label>
+            <select id="emp_uf" name="uf" class="entrada" aria-describedby="emp_ufErro"></select>
+            <p class="campo-erro" id="emp_ufErro"></p>
+          </div>
+          <div class="campo span-2">
+            <label for="emp_cep">CEP</label>
+            <input id="emp_cep" name="cep" class="entrada entrada-mono" inputmode="numeric" maxlength="9" aria-describedby="emp_cepErro">
+            <p class="campo-erro" id="emp_cepErro"></p>
+          </div>
+          <div class="campo span-6">
+            <label for="emp_texto_resumo">Texto no fim do resumo</label>
+            <textarea id="emp_texto_resumo" name="texto_resumo" class="entrada" rows="3" maxlength="1000" placeholder="Opcional. Ex.: observações gerais que a empresa costuma informar." aria-describedby="emp_texto_resumoAjuda emp_texto_resumoErro"></textarea>
+            <p class="campo-ajuda" id="emp_texto_resumoAjuda">Aparece em todos os resumos desta empresa.</p>
+            <p class="campo-erro" id="emp_texto_resumoErro"></p>
+          </div>
+        </div>
+      </div>
+      <footer class="dialogo-rodape">
+        <button type="button" class="botao botao-fantasma" data-fechar>Cancelar</button>
+        <button type="submit" class="botao botao-primario" id="salvarEmpresa">Salvar dados</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <div class="avisos" id="avisos" role="status" aria-live="polite"></div>
+
+  <!-- Sessão, menu e proteção: os mesmos de todas as páginas do Portal -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.102.0/dist/umd/supabase.js"></script>
+  <script src="../js/config.js"></script>
+  <script src="../js/banco.js"></script>
+  <script src="../js/ui.js"></script>
+  <script src="../js/proteger.js"></script>
+</body>
+</html>

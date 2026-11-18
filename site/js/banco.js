@@ -3,16 +3,30 @@ const Banco = {
   cliente: null,
   usuario: null,
   perfil: null,
-  nomesPerfis: {colaborador:"Colaborador",comercial:"Comercial",financeiro:"Financeiro",admin:"Administrador"},
-  nomePerfil() {return this.perfil?.principal ? "Admin principal" : this.nomesPerfis[this.perfil?.perfil] || "Sem acesso";},
-  permite(acao, doc) {
+  // Modelo de níveis (public.portal_usuarios.nivel_acesso). As MESMAS regras estão
+  // no banco (public.portal_tem_permissao e sql/10-modelo_b.sql): a tela só usa
+  // estas funções para não mostrar o que o banco recusaria.
+  nomesNiveis: {suprema:"Conta Suprema",admin:"Administrador",usuario:"Usuário"},
+  EMPRESAS: ["MS","JD"],
+  nomePerfil() {return this.nomesNiveis[this.perfil?.nivel] || "Sem acesso";},
+  /** Permissão de um módulo numa empresa (suprema e admin: tudo). */
+  pode(empresa, modulo, acao) {
     const p=this.perfil;
-    if(!p?.ativo || !Array.isArray(p.empresas) || !p.empresas.includes(doc.empresa))return false;
-    if(!["contrato","recibo","orcamento"].includes(doc.tipo))return false;
-    if(acao==="criar")return ["admin","colaborador"].includes(p.perfil) || (p.perfil==="comercial" && ["contrato","orcamento"].includes(doc.tipo)) || (p.perfil==="financeiro" && doc.tipo==="recibo");
-    if(acao==="ler")return p.perfil==="admin" || (p.perfil==="colaborador" && doc.criado_por===this.usuario?.id) || (p.perfil==="comercial" && ["contrato","orcamento"].includes(doc.tipo)) || (p.perfil==="financeiro" && ["contrato","recibo"].includes(doc.tipo));
-    if(acao==="editar")return p.perfil==="admin" || (doc.criado_por===this.usuario?.id && ((p.perfil==="comercial" && doc.tipo==="orcamento") || (p.perfil==="financeiro" && doc.tipo==="recibo")));
-    return acao==="excluir" && p.perfil==="admin";
+    if(!p?.ativo || p.trocar_senha || !this.EMPRESAS.includes(empresa))return false;
+    if(["suprema","admin"].includes(p.nivel))return true;
+    return p.nivel==="usuario" && p.empresas.includes(empresa) && p.permissoes.includes(`${empresa}:${modulo}.${acao}`);
+  },
+  /** Em alguma das empresas da conta. */
+  podeEmAlguma(modulo, acao) {return this.EMPRESAS.some(e=>this.pode(e,modulo,acao));},
+  ehAdmin() {return ["suprema","admin"].includes(this.perfil?.nivel) && this.perfil.ativo && !this.perfil.trocar_senha;},
+  ehSuprema() {return this.perfil?.nivel==="suprema" && this.perfil.ativo && !this.perfil.trocar_senha;},
+  /** Documentos (contrato, recibo, orçamento em PDF): módulo "documentos". */
+  permite(acao, doc) {
+    if(!["contrato","recibo","orcamento"].includes(doc?.tipo))return false;
+    if(acao==="ler")return this.pode(doc.empresa,"documentos","visualizar")
+      || (Boolean(doc.criado_por) && doc.criado_por===this.usuario?.id && this.perfil?.empresas.includes(doc.empresa) && !this.perfil.trocar_senha);
+    if(["criar","editar","excluir"].includes(acao))return this.pode(doc.empresa,"documentos",acao);
+    return false;
   },
   iniciar() {
     const config = window.PORTAL_CONFIG || {};
@@ -29,17 +43,36 @@ const Banco = {
     const cliente = this.iniciar();
     const {data, error} = await cliente.auth.getUser();
     if (error || !data.user) throw new Error("Entre na sua conta para acessar os documentos.");
-    const perfil = await cliente.from("portal_usuarios").select("nome,perfil,ativo,empresas,principal").eq("id", data.user.id).single();
-    if (perfil.error || !perfil.data?.ativo) throw new Error("Sua conta não está autorizada. Entre em contato com o administrador.");
+    const conta = await cliente.from("portal_usuarios").select("*").eq("id", data.user.id).single();
+    if (conta.error || !conta.data?.ativo) throw new Error("Sua conta não está autorizada. Entre em contato com o administrador.");
+    const c = conta.data;
+    const nivel = c.nivel_acesso || (c.perfil === "admin" ? "admin" : "usuario");
+    let empresas = [...this.EMPRESAS], permissoes = [];
+    if (nivel === "usuario") {
+      const [e, p] = await Promise.all([
+        cliente.from("portal_usuario_empresas").select("empresa").eq("usuario_id", data.user.id),
+        cliente.from("portal_usuario_permissoes").select("empresa,modulo,acao").eq("usuario_id", data.user.id).eq("permitido", true),
+      ]);
+      if (e.error || p.error) throw new Error("Não foi possível carregar as permissões da conta. Tente novamente.");
+      empresas = this.EMPRESAS.filter(x => e.data.some(l => l.empresa === x));
+      permissoes = p.data.map(l => `${l.empresa}:${l.modulo}.${l.acao}`);
+    }
     this.usuario = data.user;
-    this.perfil = perfil.data;
+    this.perfil = {...c, nivel, empresas, permissoes, trocar_senha: c.trocar_senha === true};
+    if (this.perfil.trocar_senha) {
+      const erro = new Error("Defina a sua senha para continuar.");
+      erro.codigo = "trocar_senha";
+      throw erro;
+    }
     return this.perfil;
   },
   async entrar(email, senha) {
     const {error} = await this.iniciar().auth.signInWithPassword({email, password: senha});
     if (error) throw new Error("Não foi possível entrar. Confira seu e-mail e sua senha.");
     try {return await this.sessao();} catch (erro) {
-      await this.cliente.auth.signOut(); throw erro;
+      // Senha temporária: a sessão continua, para a pessoa definir a própria senha.
+      if (erro.codigo !== "trocar_senha") await this.cliente.auth.signOut();
+      throw erro;
     }
   },
   async sair() {
@@ -113,7 +146,7 @@ const Banco = {
   },
   async excluir(id, versao) {
     await this.sessao();
-    if (this.perfil.perfil !== "admin") throw new Error("Somente o administrador pode excluir documentos.");
+    if (!this.podeEmAlguma("documentos", "excluir")) throw new Error("Sua conta não pode excluir documentos.");
     const {data, error} = await this.cliente.rpc("excluir_documento_admin", {documento_id: id, versao_esperada: versao});
     if (error) throw new Error("Não foi possível confirmar a exclusão. Atualize o histórico; confira a migração SQL e tente novamente.");
     const pendente = !(await this.limparTarefa({id:data.tarefa_id, arquivos:data.arquivos}));
@@ -131,7 +164,7 @@ const Banco = {
     } catch {return false;}
   },
   async limparPendentes() {
-    if (this.perfil?.perfil !== "admin") return 0;
+    if (!this.podeEmAlguma("documentos", "excluir")) return 0;
     const {data, error} = await this.iniciar().from("documentos_limpeza").select("id,arquivos").order("criado_em").limit(20);
     if (error) return -1;
     let pendentes = 0;

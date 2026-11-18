@@ -33,21 +33,34 @@ Entre as funcionalidades implementadas estão:
 - Visualização e recuperação de documentos armazenados.
 - Controle de acesso por usuário.
 
+### 🧮 Orçamentos por peças (módulo integrado, antigo Marmoraria Pro)
+
+Dentro do mesmo Portal, com o mesmo login, o mesmo banco e o mesmo visual:
+
+- **Cadastros:** produtos (custo, venda, markup, margem e histórico de preços), fornecedores com comparação de preços de compra, acabamentos, serviços e clientes.
+- **Novo orçamento:** várias peças com material, medidas, acabamento e serviços. O total é calculado a cada tecla, com centavos exatos.
+- **Preços preservados:** cada orçamento guarda os preços do dia; reajustes posteriores não mudam orçamentos salvos.
+- **Histórico de orçamentos:** filtros, edição, duplicação, status (rascunho, enviado, aprovado, recusado, cancelado) e histórico de status.
+- **Resumo comercial** para o cliente, pronto para imprimir ou salvar em PDF, sem custos nem margens.
+- **Painel de orçamentos:** valor orçado (não é faturamento), taxa de aprovação, ticket médio e materiais mais orçados.
+
+As permissões seguem o **modelo de níveis** e são garantidas **no banco**. A tabela completa está em [`docs/BANCO-PRODUCAO.md`](docs/BANCO-PRODUCAO.md). Em resumo:
+- Conta Suprema e administradores fazem tudo;
+- cada usuário comum tem, por empresa, permissões de visualizar, criar, editar e excluir em cada módulo, e "ver custos" nos produtos.
+
+O módulo convive com o **orçamento em documento** do Portal (Criar documento → Orçamento), que continua igual.
+
 ### 🔐 Autenticação e usuários
 
 O portal utiliza o **Supabase Authentication** para autenticação por e-mail e senha.
 
-O sistema possui uma estrutura de gerenciamento de usuários com perfis e permissões específicas, incluindo controle de empresas autorizadas.
-
-| Perfil | Finalidade |
+| Nível | Finalidade |
 |---|---|
-| Administrador principal | Administração geral do portal e gerenciamento de contas |
-| Administrador | Gerenciamento de documentos e operações administrativas autorizadas |
-| Colaborador | Criação de documentos e acesso conforme as permissões atribuídas |
-| Comercial | Operações comerciais relacionadas a contratos e orçamentos |
-| Financeiro | Operações financeiras relacionadas a recibos e documentos autorizados |
+| Conta Suprema | Tudo. Cria e exclui contas e muda o nível de alguém. |
+| Administrador | Tudo nas duas empresas. Gerencia empresas, permissões e senhas dos usuários comuns. |
+| Usuário | Só o que estiver marcado, por empresa e por módulo, na tela *Gerenciar usuários → Editar*. |
 
-**Nota:** os perfis Comercial e Financeiro estão previstos no frontend. A aplicação completa das permissões depende das políticas e migrações correspondentes no Supabase.
+Conta nova ou senha redefinida: o sistema gera uma **senha temporária**. No primeiro acesso a pessoa define a própria senha (`site/definir-senha.html`); até lá, o banco não libera nada.
 
 ---
 
@@ -103,33 +116,28 @@ O GitHub Pages é responsável por disponibilizar a interface web. O Supabase fo
 
 ```text
 PortalMarmoraria.github.io/
-├── index.html                 Início (empresas, perfil, documentos recentes)
+├── index.html                 Início (empresas, perfil, documentos recentes, atalhos)
 ├── principal.html             Redireciona para index.html
 ├── README.md
-├── docs/                      Auditoria, design, alterações e relatório de testes
-├── img/
-│   ├── MS.png · JD.png        Logos das empresas (usados também no PDF)
-│   ├── portal-logo.png        Logo oficial completo
-│   └── portal-simbolo.png     Símbolo do logo (sidebar e favicon)
-└── site/
-    ├── login.html · tipo.html · contrato.html · recibo.html · orcamento.html
-    ├── historico.html · usuarios.html · usuario-detalhes.html
-    ├── css/
-    │   ├── tokens.css         Design tokens (cores, tipografia, espaço, movimento)
-    │   ├── base.css · layout.css · components.css · pages.css · login.css
-    │   ├── documento-form.css Formulários e prévia
-    │   └── documento-pdf.css  Regras do documento/PDF (não editar sem revisar o PDF)
-    └── js/
-        ├── config.js · banco.js · proteger.js · gestao-api.js   Dados e acesso
-        ├── empresas.js · portal.js · nuvem.js                   PDF e salvamento
-        ├── contrato.js · recibo.js · orcamento.js               Documentos
-        ├── ui.js                                                Sidebar e interface compartilhada
-        ├── documento-ui.js                                      Estados visuais dos formulários
-        ├── correcao-logo-pdf.js                                 Correção proposta (não ativada)
-        └── login.js · index.js · tipo.js · historico.js · usuarios.js · usuarios-ui.js · usuario-detalhes.js
-```
+├── img/                       Logos MS e JD, logo e símbolo do Portal
+├── site/
+│   ├── login.html · tipo.html · contrato.html · recibo.html · orcamento.html
+│   ├── historico.html · usuarios.html · usuario-detalhes.html
+│   ├── css/                   Design do Portal (tokens, base, layout, componentes, documentos/PDF)
+│   ├── js/                    Portal: config, banco (sessão), proteger, ui (menu), documentos, usuários
+│   └── pro/                   Módulo de orçamentos por peças
+│       ├── painel.html · orcamento.html · historico.html · orcamento-ver.html · resumo.html
+│       ├── produtos.html · fornecedores.html · acabamentos.html · servicos.html · clientes.html
+│       ├── css/               pro.css (ajuste ao Portal) + estilos das telas do módulo
+│       └── js/
+│           ├── core/          regras puras: cálculo, editor, status, permissões, resumo, painel
+│           ├── dados/         acesso ao Supabase (schema mpro) pela MESMA sessão do Portal
+│           ├── ui/            componentes das telas do módulo
+│           └── paginas/       um script por tela
+└── docs/                      Banco de produção, relatório da integração, guia e cálculo do módulo
 
----
+O SQL do Supabase e a Edge Function portal-contas ficam fora do site (ZIP separado).
+```
 
 ## 🎨 Interface
 
@@ -147,13 +155,13 @@ O redesign transforma as páginas em um único produto: sidebar fixa à esquerda
 
 O projeto é estático e não tem etapa de build.
 
+**Com o Supabase do Portal** (`site/js/config.js`), usando o Live Server do VS Code ou:
+
 ```bash
 python3 -m http.server 8080
 ```
 
-Abra `http://localhost:8080/site/login.html`. O login usa o Supabase configurado em `site/js/config.js`. Abrir os arquivos com `file://` não funciona por causa dos caminhos e do Supabase.
-
----
+Abra `http://localhost:8080/site/login.html`. Abrir os arquivos com `file://` não funciona por causa dos caminhos e do Supabase.
 
 ## 🔒 Segurança
 
@@ -180,29 +188,25 @@ Chaves secretas, credenciais administrativas e senhas não devem ser armazenadas
 1. Envie todos os arquivos para a branch `main`, mantendo `index.html` na raiz.
 2. Em `Settings → Pages → Build and deployment`, escolha **Deploy from a branch**, branch `main`, pasta `/ (root)`.
 3. Aguarde a publicação e acesse `https://<usuario>.github.io/`.
-4. Remova do repositório os CSS e JS antigos listados em [`docs/ALTERACOES.md`](docs/ALTERACOES.md), caso ainda existam.
-5. Depois de publicar, force a atualização do navegador (Ctrl+F5) para não usar CSS antigo do cache.
+4. Depois de publicar, force a atualização do navegador (Ctrl+F5) para não usar CSS antigo do cache.
 
 Todos os caminhos são relativos; o site funciona tanto na raiz de um domínio quanto em subpasta.
 
-### Supabase
+### Supabase (módulo de orçamentos)
 
-O projeto requer:
+Siga [`docs/BANCO-PRODUCAO.md`](docs/BANCO-PRODUCAO.md):
+1. rode `APLICAR-NO-SUPABASE.sql` (ZIP do SQL) no SQL Editor (scripts 04 a 08 do módulo + regras do modelo B);
+2. exponha o schema `mpro` na Data API;
+3. publique a Edge Function `portal-contas` (ZIP do SQL);
+4. dê as permissões aos usuários em *Gerenciar usuários*.
 
-1. Um projeto Supabase configurado.
-2. As tabelas e políticas SQL necessárias.
-3. Autenticação por e-mail e senha.
-4. Bucket privado para documentos.
-5. Edge Functions utilizadas pelas operações administrativas.
-6. URL pública e chave publishable configuradas no frontend.
-
-A implantação do GitHub Pages não cria automaticamente a infraestrutura de banco de dados.
+A implantação do GitHub Pages não cria a infraestrutura de banco de dados.
 
 ---
 
-## ✅ Testes
+## 📄 Documentação
 
-O relatório completo, com o que foi e o que não foi testado, está em [`docs/RELATORIO-TESTES.md`](docs/RELATORIO-TESTES.md).
+O relatório da integração está em [`docs/INTEGRACAO.md`](docs/INTEGRACAO.md) e o passo a passo do banco em [`docs/BANCO-PRODUCAO.md`](docs/BANCO-PRODUCAO.md).
 
 ---
 

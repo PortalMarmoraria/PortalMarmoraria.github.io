@@ -1,153 +1,375 @@
 "use strict";
-let paginaUsuarios=1,ocupado=false,alvo=null,pronto=false,alterandoSenha=false;
-const statusUsuarios=document.getElementById("status");
-const dialogSenha=document.getElementById("redefinir");
-const erroSenha=document.getElementById("statusSenha");
-function bloquear(valor){
-  ocupado=valor;
-  document.getElementById("gestao").inert=valor;
-}
-let paginaUsuariosDados=[];
-function usuarioDescricao(usuario){return usuario.principal?"Admin principal":Banco.nomesPerfis[usuario.perfil]||"Sem acesso";}
-function renderizarUsuarios(){
-  const busca=(document.getElementById("buscarUsuarios")?.value||"").trim().toLocaleLowerCase("pt-BR");
-  const perfilFiltro=document.getElementById("filtrarPerfil")?.value||"";
-  const visiveis=paginaUsuariosDados.filter(u=>(!perfilFiltro||u.perfil===perfilFiltro)&&(!busca||`${u.nome} ${u.email}`.toLocaleLowerCase("pt-BR").includes(busca)));
-  const corpo=document.getElementById("usuarios");corpo.replaceChildren();
-  for(const usuario of visiveis){
-    const tr=document.createElement("tr");
-    const celula=(rotulo,classe="")=>{const td=document.createElement("td");td.dataset.label=rotulo;if(classe)td.className=classe;tr.append(td);return td;};
-    const tdNome=celula("Nome");
-    const pessoa=document.createElement("a");pessoa.className="person";// Abre na mesma guia: a sessão fica no sessionStorage, que não é compartilhado com guias abertas com noopener.
-    pessoa.href=`usuario-detalhes.html?id=${encodeURIComponent(usuario.id)}`;
-    const avatar=document.createElement("span");avatar.className="avatar is-sm";avatar.setAttribute("aria-hidden","true");avatar.textContent=(usuario.nome||"U").trim().slice(0,1).toUpperCase();
-    const nome=document.createElement("span");nome.textContent=usuario.nome||"Usuário";
-    pessoa.append(avatar,nome);tdNome.append(pessoa);
-    celula("E-mail","muted").textContent=usuario.email||"—";
-    const papel=document.createElement("span");papel.className="role-badge"+(usuario.principal?" is-principal":"");papel.textContent=usuarioDescricao(usuario);celula("Perfil").append(papel);
-    const celEmp=celula("Empresas");const empresas=usuario.empresas||[];
-    if(empresas.length){const chips=document.createElement("span");chips.className="chips";for(const e of empresas){const c=document.createElement("span");c.className=`company-badge ${["MS","JD"].includes(e)?e.toLowerCase():""}`;c.textContent=e;chips.append(c);}celEmp.append(chips);}
-    else{celEmp.textContent="Sem empresa";celEmp.classList.add("muted");}
-    const pill=document.createElement("span");pill.className="state-pill "+(usuario.ativo?"is-active":"is-inactive");pill.textContent=usuario.ativo?"Ativo":"Inativo";celula("Status").append(pill);
-    const acoesTd=celula("Ações","row-actions-cell");const acoes=document.createElement("div");acoes.className="row-actions";acoesTd.append(acoes);
-    const abrir=document.createElement("a");abrir.href=pessoa.href;abrir.textContent="Detalhes";abrir.className="btn btn-sm btn-ghost";abrir.setAttribute("aria-label",`Detalhes de ${usuario.nome||"usuário"}`);acoes.append(abrir);
-    const editar=document.createElement("button");editar.type="button";editar.textContent="Editar";editar.className="btn btn-sm";editar.setAttribute("aria-label",`Editar ${usuario.nome||"usuário"}`);editar.addEventListener("click",()=>abrirEdicao(usuario));acoes.append(editar);
-    const senha=document.createElement("button");senha.type="button";senha.textContent="Senha";senha.className="btn btn-sm";senha.setAttribute("aria-label",`Redefinir senha de ${usuario.nome||"usuário"}`);senha.addEventListener("click",()=>abrirRedefinicao(usuario));acoes.append(senha);
-    const excluir=document.createElement("button");excluir.type="button";excluir.textContent="Excluir";excluir.className="btn btn-sm btn-danger";excluir.disabled=!!usuario.principal;excluir.title=usuario.principal?"A conta principal não pode ser excluída":"Excluir conta";excluir.setAttribute("aria-label",usuario.principal?"A conta principal não pode ser excluída":`Excluir conta de ${usuario.nome||"usuário"}`);excluir.addEventListener("click",()=>excluirUsuario(usuario));acoes.append(excluir);
-    corpo.append(tr);
-  }
-  if(!visiveis.length){
-    const tr=document.createElement("tr");tr.className="table-empty";const td=document.createElement("td");td.colSpan=6;
-    const box=document.createElement("div");box.className="empty-state";
-    const forte=document.createElement("strong");forte.textContent=paginaUsuariosDados.length?"Nenhuma conta encontrada":"Nenhuma conta nesta página";
-    const p=document.createElement("p");p.textContent=paginaUsuariosDados.length?"A busca e o filtro valem para a página atual. Ajuste os termos ou mude de página.":"Use Adicionar usuário para cadastrar a primeira conta.";
-    box.append(forte,p);td.append(box);tr.append(td);corpo.append(tr);
-  }
-  document.getElementById("filteredLabel").textContent=visiveis.length===1?"1 conta nesta página":`${visiveis.length} contas nesta página`;
-  document.getElementById("countBadge").textContent=String(paginaUsuariosDados.length);
-}
-async function carregarUsuarios(){
-  const resposta=await GestaoUsuarios.chamar({acao:"listar",pagina:paginaUsuarios});
-  paginaUsuariosDados=resposta.usuarios||[];
-  renderizarUsuarios();
-  document.getElementById("pagina").textContent=`Página ${paginaUsuarios}`;
-  document.getElementById("anterior").disabled=paginaUsuarios===1;
-  document.getElementById("proxima").disabled=!resposta.temProxima;
+// Gerenciar usuários (modelo de níveis: suprema, admin, usuario).
+//   Conta Suprema: cria contas, muda o nível, exclui; edita todas as contas.
+//   Administrador: edita usuários comuns (nome, e-mail, situação, empresas, permissões, nova senha).
+// Quem confere de verdade é o banco (portal_listar_contas, portal_salvar_acessos,
+// portal_gerenciar_nivel) e a Edge Function portal-contas.
+
+const EMPRESAS_CONTA = [["MS", "MS Marmoraria"], ["JD", "JD Marmoraria"]];
+const COLUNAS = [["visualizar", "Visualizar"], ["criar", "Criar"], ["editar", "Editar"], ["excluir", "Excluir"], ["visualizar_custos", "Ver custos"]];
+const CRUD = ["visualizar", "criar", "editar", "excluir"];
+const MODULOS = [
+  {id: "documentos", nome: "Documentos", dica: "Contratos, recibos e orçamentos em PDF", acoes: CRUD},
+  {id: "orcamentos", nome: "Orçamentos por peças", dica: "Visualizar: todos os da empresa", acoes: CRUD},
+  {id: "relatorios", nome: "Painel de orçamentos", dica: "Valores e aprovação", acoes: ["visualizar"]},
+  {id: "clientes", nome: "Clientes", acoes: CRUD},
+  {id: "produtos", nome: "Produtos", dica: "Ver custos: custo, markup e margem", acoes: [...CRUD, "visualizar_custos"]},
+  {id: "acabamentos", nome: "Acabamentos", acoes: CRUD},
+  {id: "servicos", nome: "Serviços", acoes: CRUD},
+  {id: "fornecedores", nome: "Fornecedores", acoes: CRUD},
+  {id: "precos", nome: "Preços de compra", dica: "Preços dos fornecedores e histórico (mostram custos)", acoes: CRUD},
+];
+const NOMES_NIVEL = {suprema: "Conta Suprema", admin: "Administrador", usuario: "Usuário"};
+
+const $ = id => document.getElementById(id);
+const statusPagina = $("status");
+const dialogo = $("dialogoConta");
+let contas = [], edicao = null, ocupado = false;
+
+// ---------------------------------------------------------------- lista
+function avisar(texto) { statusPagina.textContent = texto; }
+
+async function carregar() {
+  const {data, error} = await Banco.iniciar().rpc("portal_listar_contas");
+  if (error) throw new Error("Não foi possível carregar as contas. Atualize a página.");
+  contas = data || [];
+  desenhar();
 }
 
-async function atualizar(){
-  if(ocupado || !pronto)return;
-  bloquear(true);statusUsuarios.textContent="Carregando usuários…";
-  try{await carregarUsuarios();statusUsuarios.textContent="";}
-  catch(erro){statusUsuarios.textContent=erro.message;}
-  finally{bloquear(false);}
+function desenhar() {
+  const busca = ($("buscarUsuarios").value || "").trim().toLocaleLowerCase("pt-BR");
+  const nivel = $("filtrarNivel").value;
+  const visiveis = contas.filter(c => (!nivel || c.nivel_acesso === nivel)
+    && (!busca || `${c.nome} ${c.email || ""}`.toLocaleLowerCase("pt-BR").includes(busca)));
+  const corpo = $("usuarios");
+  corpo.replaceChildren();
+  for (const conta of visiveis) corpo.append(linha(conta));
+  if (!visiveis.length) {
+    const tr = document.createElement("tr"); tr.className = "table-empty";
+    const td = document.createElement("td"); td.colSpan = 6;
+    const box = document.createElement("div"); box.className = "empty-state";
+    const forte = document.createElement("strong"); forte.textContent = contas.length ? "Nenhuma conta encontrada" : "Nenhuma conta";
+    const p = document.createElement("p"); p.textContent = contas.length ? "Ajuste a busca ou o filtro." : "As contas criadas aparecem aqui.";
+    box.append(forte, p); td.append(box); tr.append(td); corpo.append(tr);
+  }
+  $("countBadge").textContent = String(contas.length);
+  $("filteredLabel").textContent = visiveis.length === 1 ? "1 conta" : `${visiveis.length} contas`;
 }
-document.getElementById("criarUsuario").addEventListener("submit",async evento=>{
-  evento.preventDefault();if(ocupado || !pronto)return;
-  const senha=document.getElementById("senha"),confirmacao=document.getElementById("confirmarSenha");
-  if(senha.value!==confirmacao.value){statusUsuarios.textContent="As senhas precisam ser iguais.";return;}
-  if(!empresasSelecionadas("criarEmpresas").length){statusUsuarios.textContent="Selecione pelo menos uma empresa.";return;}
-  bloquear(true);statusUsuarios.textContent="Criando usuário…";
-  try{
-    await GestaoUsuarios.chamar({acao:"criar",nome:document.getElementById("nome").value.trim(),email:document.getElementById("email").value.trim(),senha:senha.value,perfil:document.getElementById("perfilNovo").value,empresas:empresasSelecionadas("criarEmpresas")});
-    document.getElementById("criarUsuario").reset();paginaUsuarios=1;
-    statusUsuarios.textContent="Usuário criado com o perfil escolhido. Ele já pode entrar com o e-mail e a senha definidos.";
-    try{await carregarUsuarios();}catch{statusUsuarios.textContent+=" A lista não atualizou. Use Atualizar lista antes de repetir o cadastro.";}
-  }catch(erro){statusUsuarios.textContent=erro.message;}
-  finally{senha.value="";confirmacao.value="";bloquear(false);}
-});
-document.getElementById("formRedefinir").addEventListener("submit",async evento=>{
-  evento.preventDefault();if(ocupado || !pronto || !alvo)return;
-  const senha=document.getElementById("novaSenha"),confirmacao=document.getElementById("confirmarNova");
-  if(senha.value!==confirmacao.value){erroSenha.textContent="As senhas precisam ser iguais.";return;}
-  const id=alvo.id;bloquear(true);alterandoSenha=true;
-  document.getElementById("salvarSenha").disabled=true;document.getElementById("cancelar").disabled=true;
-  erroSenha.textContent="Redefinindo senha…";
-  try{
-    const resultado=await GestaoUsuarios.chamar({acao:"redefinir",id,senha:senha.value});
-    dialogSenha.close();statusUsuarios.textContent="Senha redefinida. A conta, o perfil e os documentos foram preservados.";
-    if(resultado.propriaConta){
-      statusUsuarios.textContent="Sua senha foi redefinida. Entre novamente com a nova senha.";
-      try{await Banco.sair();location.replace("login.html");}catch{statusUsuarios.textContent+=" Abra o login para entrar novamente.";}
+
+function linha(conta) {
+  const tr = document.createElement("tr");
+  tr.dataset.id = conta.id;
+  const celula = (rotulo, classe = "") => { const td = document.createElement("td"); td.dataset.label = rotulo; if (classe) td.className = classe; tr.append(td); return td; };
+  const pessoa = document.createElement("span"); pessoa.className = "person";
+  const avatar = document.createElement("span"); avatar.className = "avatar is-sm"; avatar.setAttribute("aria-hidden", "true");
+  avatar.textContent = (conta.nome || "U").trim().slice(0, 1).toUpperCase();
+  const nome = document.createElement("span"); nome.textContent = conta.nome || "Usuário";
+  pessoa.append(avatar, nome); celula("Nome").append(pessoa);
+  celula("E-mail", "muted").textContent = conta.email || "—";
+  const papel = document.createElement("span");
+  papel.className = "role-badge" + (conta.nivel_acesso === "usuario" ? "" : " is-principal");
+  papel.textContent = NOMES_NIVEL[conta.nivel_acesso] || "Sem nível";
+  celula("Nível").append(papel);
+  const celEmp = celula("Empresas");
+  if (conta.nivel_acesso !== "usuario") { celEmp.textContent = "Todas"; celEmp.classList.add("muted"); }
+  else if ((conta.empresas || []).length) {
+    const chips = document.createElement("span"); chips.className = "chips";
+    for (const e of conta.empresas) { const c = document.createElement("span"); c.className = `company-badge ${e.toLowerCase()}`; c.textContent = e; chips.append(c); }
+    celEmp.append(chips);
+  } else { celEmp.textContent = "Sem empresa"; celEmp.classList.add("muted"); }
+  const sit = celula("Situação");
+  const pill = document.createElement("span"); pill.className = "state-pill " + (conta.ativo ? "is-active" : "is-inactive");
+  pill.textContent = conta.ativo ? "Ativa" : "Inativa"; sit.append(pill);
+  if (conta.trocar_senha) { const t = document.createElement("span"); t.className = "tag-temp"; t.textContent = "Senha temporária"; sit.append(t); }
+
+  const acoesTd = celula("Ações", "row-actions-cell");
+  const acoes = document.createElement("div"); acoes.className = "row-actions"; acoesTd.append(acoes);
+  const botao = (texto, rotulo, aoClicar, classe = "btn btn-sm") => {
+    const b = document.createElement("button"); b.type = "button"; b.className = classe; b.textContent = texto;
+    b.setAttribute("aria-label", rotulo); b.addEventListener("click", aoClicar); acoes.append(b); return b;
+  };
+  const propria = conta.id === Banco.usuario?.id;
+  botao("Editar", `Editar ${conta.nome}`, () => abrirEdicao(conta));
+  if (conta.nivel_acesso !== "suprema" && !propria) botao("Nova senha", `Gerar nova senha temporária para ${conta.nome}`, () => novaSenha(conta));
+  if (Banco.ehSuprema() && conta.nivel_acesso !== "suprema" && !propria) {
+    botao("Excluir", `Excluir a conta de ${conta.nome}`, () => excluir(conta), "btn btn-sm btn-danger");
+  }
+  return tr;
+}
+
+// ---------------------------------------------------------------- editor de acessos
+function permissoesMarcadas() {
+  const lista = [];
+  for (const card of $("editorAcessos").querySelectorAll(".acesso-empresa")) {
+    if (!card.querySelector(".acesso-liberar input").checked) continue;
+    for (const caixa of card.querySelectorAll(".acesso-grade input:checked")) {
+      lista.push({empresa: card.dataset.empresa, modulo: caixa.dataset.modulo, acao: caixa.dataset.acao});
     }
-  }catch(erro){erroSenha.textContent=erro.message;}
-  finally{senha.value="";confirmacao.value="";alterandoSenha=false;document.getElementById("salvarSenha").disabled=false;document.getElementById("cancelar").disabled=false;bloquear(false);}
-});
-function abrirRedefinicao(usuario){
-  if(ocupado)return;alvo=usuario;
-  document.getElementById("usuarioAlvo").textContent=`Conta: ${usuario.nome||"Usuário"} · ${usuario.email||""}. A conta, o perfil e os documentos são preservados.`;
-  erroSenha.textContent="";dialogSenha.showModal();document.getElementById("novaSenha").focus();
+  }
+  return lista;
 }
-dialogSenha.addEventListener("cancel",evento=>{if(alterandoSenha)evento.preventDefault();});
-dialogSenha.addEventListener("close",()=>{document.getElementById("formRedefinir").reset();alvo=null;});
-document.getElementById("cancelar").addEventListener("click",()=>dialogSenha.close());
-document.getElementById("atualizar").addEventListener("click",atualizar);
-document.getElementById("anterior").addEventListener("click",()=>{if(!ocupado&&paginaUsuarios>1){paginaUsuarios--;atualizar();}});
-document.getElementById("proxima").addEventListener("click",()=>{if(!ocupado){paginaUsuarios++;atualizar();}});
-(async()=>{
-  try{
-    const perfil=await Banco.sessao();
-    if(!perfil.principal)throw new Error("Esta página é exclusiva do administrador principal.");
-    const acesso=await GestaoUsuarios.chamar({acao:"verificar"});
-    if(!acesso.autorizado)throw new Error("Acesso não autorizado.");
-    pronto=true;document.getElementById("gestao").hidden=false;await atualizar();
-  }catch(erro){statusUsuarios.textContent=erro.message;}
+function empresasMarcadas() {
+  return [...$("editorAcessos").querySelectorAll(".acesso-empresa")]
+    .filter(card => card.querySelector(".acesso-liberar input").checked).map(card => card.dataset.empresa);
+}
+
+function montarEditor(empresas, permissoes) {
+  const area = $("editorAcessos");
+  area.replaceChildren();
+  for (const [codigo, nomeEmpresa] of EMPRESAS_CONTA) {
+    const card = document.createElement("article");
+    card.className = `acesso-empresa is-${codigo.toLowerCase()}`;
+    card.dataset.empresa = codigo;
+    const topo = document.createElement("div"); topo.className = "acesso-topo";
+    const liberar = document.createElement("label"); liberar.className = "acesso-liberar";
+    const caixa = document.createElement("input"); caixa.type = "checkbox"; caixa.checked = empresas.includes(codigo);
+    caixa.setAttribute("aria-controls", `grade${codigo}`);
+    const selo = document.createElement("span"); selo.className = `company-badge ${codigo.toLowerCase()}`; selo.textContent = codigo;
+    liberar.append(caixa, selo, document.createTextNode(nomeEmpresa));
+    const direita = document.createElement("div"); direita.className = "acesso-atalhos";
+    const resumo = document.createElement("span"); resumo.className = "acesso-resumo";
+    const atalho = (texto, marcar) => {
+      const b = document.createElement("button"); b.type = "button"; b.className = "btn btn-sm btn-ghost"; b.textContent = texto;
+      b.setAttribute("aria-label", `${texto} em ${nomeEmpresa}`);
+      b.addEventListener("click", () => { card.querySelectorAll(".acesso-grade input").forEach(i => { i.checked = marcar(i); }); atualizarCard(); });
+      direita.append(b);
+    };
+    atalho("Tudo", () => true);
+    atalho("Só visualizar", i => i.dataset.acao === "visualizar");
+    atalho("Nenhuma", () => false);
+    direita.prepend(resumo);
+    topo.append(liberar, direita);
+
+    const grade = document.createElement("table"); grade.className = "acesso-grade"; grade.id = `grade${codigo}`;
+    const cap = document.createElement("caption"); cap.className = "sr-only"; cap.textContent = `Permissões em ${nomeEmpresa}`; grade.append(cap);
+    const thead = document.createElement("thead"); const trh = document.createElement("tr");
+    const th0 = document.createElement("th"); th0.scope = "col"; th0.textContent = "Módulo"; trh.append(th0);
+    for (const [, rotulo] of COLUNAS) { const th = document.createElement("th"); th.scope = "col"; th.textContent = rotulo; trh.append(th); }
+    thead.append(trh); grade.append(thead);
+    const tbody = document.createElement("tbody");
+    for (const m of MODULOS) {
+      const tr = document.createElement("tr");
+      const th = document.createElement("th"); th.scope = "row"; th.textContent = m.nome;
+      if (m.dica) { const s = document.createElement("small"); s.textContent = m.dica; th.append(s); }
+      tr.append(th);
+      for (const [acao, rotulo] of COLUNAS) {
+        const td = document.createElement("td");
+        if (!m.acoes.includes(acao)) { td.className = "na"; td.textContent = "—"; td.setAttribute("aria-hidden", "true"); tr.append(td); continue; }
+        const lab = document.createElement("label");
+        const c = document.createElement("input"); c.type = "checkbox";
+        c.dataset.modulo = m.id; c.dataset.acao = acao;
+        c.checked = permissoes.some(p => p.empresa === codigo && p.modulo === m.id && p.acao === acao && p.permitido !== false);
+        c.setAttribute("aria-label", `${m.nome}: ${rotulo} (${codigo})`);
+        const r = document.createElement("span"); r.className = "rotulo-celula"; r.textContent = rotulo;
+        lab.append(c, r); td.append(lab); tr.append(td);
+      }
+      tbody.append(tr);
+    }
+    grade.append(tbody);
+    card.append(topo, grade);
+    area.append(card);
+
+    function atualizarCard() {
+      const liberada = caixa.checked;
+      grade.hidden = !liberada;
+      direita.querySelectorAll("button").forEach(b => { b.hidden = !liberada; });
+      const n = grade.querySelectorAll("input:checked").length;
+      resumo.textContent = liberada ? (n === 1 ? "1 permissão" : `${n} permissões`) : "Sem acesso";
+    }
+    caixa.addEventListener("change", atualizarCard);
+    grade.addEventListener("change", atualizarCard);
+    atualizarCard();
+  }
+}
+
+function mostrarAcessosPorNivel() {
+  const nivel = edicao?.conta?.nivel_acesso === "suprema" ? "suprema" : $("contaNivel").value;
+  const total = nivel !== "usuario";
+  $("editorAcessos").hidden = total;
+  $("textoAcessos").hidden = total;
+  $("aviso-total").hidden = !total;
+  $("aviso-total").textContent = nivel === "suprema"
+    ? "A Conta Suprema tem acesso total às duas empresas e não pode ser alterada."
+    : "Administradores têm acesso total às duas empresas e gerenciam os usuários comuns.";
+}
+$("contaNivel").addEventListener("change", mostrarAcessosPorNivel);
+
+// ---------------------------------------------------------------- abrir criação / edição
+function prepararDialogo({titulo, subtitulo, botao}) {
+  $("tituloConta").textContent = titulo;
+  $("subtituloConta").textContent = subtitulo;
+  $("salvarConta").textContent = botao;
+  $("msgConta").textContent = "";
+  $("avisoConta").textContent = "";
+}
+
+function abrirCriacao() {
+  if (ocupado || !Banco.ehSuprema()) return;
+  edicao = {nova: true};
+  prepararDialogo({titulo: "Novo usuário", subtitulo: "Uma senha temporária será gerada. No primeiro acesso, a pessoa cria a própria senha.", botao: "Criar usuário"});
+  $("contaNome").value = ""; $("contaEmail").value = "";
+  $("contaNome").disabled = false; $("contaEmail").disabled = false;
+  $("campoNivel").hidden = false; $("contaNivel").disabled = false; $("contaNivel").value = "usuario";
+  $("campoAtivo").hidden = true;
+  montarEditor([], []);
+  mostrarAcessosPorNivel();
+  dialogo.showModal();
+  $("contaNome").focus();
+}
+
+async function abrirEdicao(conta) {
+  if (ocupado) return;
+  edicao = {conta};
+  const suprema = conta.nivel_acesso === "suprema";
+  prepararDialogo({titulo: "Editar usuário", subtitulo: `${NOMES_NIVEL[conta.nivel_acesso] || ""}${conta.trocar_senha ? " · aguardando a pessoa criar a senha" : ""}`, botao: "Salvar alterações"});
+  $("contaNome").value = conta.nome || ""; $("contaEmail").value = conta.email || "";
+  $("contaNome").disabled = suprema;
+  $("contaEmail").disabled = suprema && conta.id !== Banco.usuario?.id;
+  $("campoNivel").hidden = suprema || !Banco.ehSuprema();
+  $("contaNivel").value = conta.nivel_acesso === "admin" ? "admin" : "usuario";
+  $("campoAtivo").hidden = suprema;
+  $("contaAtiva").checked = Boolean(conta.ativo);
+  $("avisoConta").textContent = suprema ? "Na Conta Suprema só o e-mail de acesso pode ser alterado, e só por ela mesma." : "A mudança de e-mail vale imediatamente para o login.";
+  let permissoes = [];
+  if (conta.nivel_acesso === "usuario") {
+    const {data, error} = await Banco.iniciar().rpc("portal_listar_permissoes_usuario", {p_usuario_id: conta.id});
+    if (error) { avisar("Não foi possível carregar as permissões desta conta."); return; }
+    permissoes = data || [];
+  }
+  montarEditor(conta.nivel_acesso === "usuario" ? conta.empresas || [] : [], permissoes);
+  mostrarAcessosPorNivel();
+  dialogo.showModal();
+  $("contaNome").focus();
+}
+
+// ---------------------------------------------------------------- salvar
+function erroBanco(error, padrao) {
+  const texto = error?.message || "";
+  if (/Conta Suprema/i.test(texto)) return "A Conta Suprema não pode ser alterada.";
+  if (/administrador|administrativo/i.test(texto)) return "Sua conta não pode alterar esta conta.";
+  return padrao;
+}
+
+$("formConta").addEventListener("submit", async evento => {
+  evento.preventDefault();
+  if (ocupado || !edicao) return;
+  const msg = $("msgConta");
+  const nome = $("contaNome").value.trim();
+  const email = $("contaEmail").value.trim().toLowerCase();
+  if (!nome) { msg.textContent = "Informe o nome."; $("contaNome").focus(); return; }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { msg.textContent = "Informe um e-mail válido."; $("contaEmail").focus(); return; }
+  const nivel = $("contaNivel").value;
+  const empresas = empresasMarcadas();
+  const permissoes = permissoesMarcadas();
+  if (nivel === "usuario" && !empresas.length && (edicao.nova || edicao.conta.nivel_acesso !== "suprema")) {
+    msg.textContent = "Libere pelo menos uma empresa para o usuário."; return;
+  }
+  bloquear(true);
+  msg.dataset.tone = "loading"; msg.textContent = "Salvando…";
+  try {
+    if (edicao.nova) {
+      const r = await GestaoUsuarios.chamar({acao: "criar", nome, email, nivel, empresas, permissoes});
+      dialogo.close();
+      await carregar().catch(() => {});
+      mostrarSenha(nome, r.senhaTemporaria, "Conta criada.");
+      avisar(`Conta de ${nome} criada.`);
+      return;
+    }
+    const conta = edicao.conta;
+    let emailAlterado = false;
+    if (email !== (conta.email || "").toLowerCase()) {
+      const r = await GestaoUsuarios.chamar({acao: "alterar_email", id: conta.id, email});
+      emailAlterado = r.alterado && r.propriaConta;
+    }
+    if (conta.nivel_acesso !== "suprema") {
+      if (Banco.ehSuprema() && nivel !== conta.nivel_acesso) {
+        const {error} = await Banco.iniciar().rpc("portal_gerenciar_nivel", {p_usuario_id: conta.id, p_novo_nivel: nivel});
+        if (error) throw new Error(erroBanco(error, "Não foi possível mudar o nível."));
+      }
+      const dados = {nome, ativo: $("contaAtiva").checked};
+      if (nivel === "usuario") Object.assign(dados, {empresas, permissoes});
+      const {error} = await Banco.iniciar().rpc("portal_salvar_acessos", {p_usuario_id: conta.id, p_dados: dados});
+      if (error) throw new Error(erroBanco(error, "Não foi possível salvar as permissões."));
+    }
+    dialogo.close();
+    avisar("Alterações salvas.");
+    if (emailAlterado) { avisar("Seu e-mail mudou. Entre novamente com o novo endereço."); await Banco.sair(); location.replace("login.html"); return; }
+    await carregar();
+  } catch (erro) {
+    msg.dataset.tone = ""; msg.textContent = erro.message || "Não foi possível salvar.";
+  } finally {
+    bloquear(false);
+  }
+});
+
+function bloquear(valor) {
+  ocupado = valor;
+  $("formConta").inert = valor;
+  $("gestao").inert = valor;
+}
+
+// ---------------------------------------------------------------- senha temporária e exclusão
+function mostrarSenha(nome, senha, prefixo) {
+  $("textoSenhaTemp").textContent = `${prefixo} Entregue esta senha a ${nome}. Ela vale para o primeiro acesso.`;
+  $("senhaTemp").textContent = senha;
+  $("msgSenha").textContent = "";
+  $("dialogoSenha").showModal();
+}
+$("copiarSenha").addEventListener("click", async () => {
+  try { await navigator.clipboard.writeText($("senhaTemp").textContent); $("msgSenha").textContent = "Senha copiada."; }
+  catch { $("msgSenha").textContent = "Não foi possível copiar. Selecione e copie a senha."; }
+});
+$("fecharSenha").addEventListener("click", () => { $("senhaTemp").textContent = ""; $("dialogoSenha").close(); });
+$("dialogoSenha").addEventListener("cancel", e => e.preventDefault()); // fecha só pelo botão
+
+async function novaSenha(conta) {
+  if (ocupado) return;
+  if (!(await UI.confirmar({titulo: "Gerar nova senha?", mensagem: `${conta.nome} vai precisar entrar com a nova senha temporária e criar outra senha. A senha atual deixa de valer.`, confirmar: "Gerar senha"}))) return;
+  bloquear(true); avisar("Gerando senha…");
+  try {
+    const r = await GestaoUsuarios.chamar({acao: "nova_senha", id: conta.id});
+    await carregar().catch(() => {});
+    avisar("");
+    mostrarSenha(conta.nome, r.senhaTemporaria, "Nova senha gerada.");
+  } catch (erro) { avisar(erro.message); }
+  finally { bloquear(false); }
+}
+
+async function excluir(conta) {
+  if (ocupado) return;
+  if (!(await UI.confirmar({titulo: "Excluir conta?", mensagem: `Excluir definitivamente a conta de ${conta.nome} (${conta.email})? Os documentos dela continuam salvos. Esta ação não pode ser desfeita.`, confirmar: "Excluir conta", perigo: true}))) return;
+  bloquear(true); avisar("Excluindo conta…");
+  try {
+    await GestaoUsuarios.chamar({acao: "excluir", id: conta.id, confirmacao: conta.id});
+    avisar("Conta excluída. Os documentos foram preservados.");
+    await carregar();
+  } catch (erro) { avisar(erro.message); }
+  finally { bloquear(false); }
+}
+
+// ---------------------------------------------------------------- início
+dialogo.addEventListener("cancel", e => { if (ocupado) e.preventDefault(); });
+dialogo.querySelectorAll("[data-fechar]").forEach(b => b.addEventListener("click", () => { if (!ocupado) dialogo.close(); }));
+$("novoUsuario").addEventListener("click", abrirCriacao);
+$("buscarUsuarios").addEventListener("input", desenhar);
+$("filtrarNivel").addEventListener("change", desenhar);
+$("atualizar").addEventListener("click", async () => {
+  if (ocupado) return;
+  avisar("Atualizando…");
+  try { await carregar(); avisar(""); } catch (erro) { avisar(erro.message); }
+});
+
+(async () => {
+  try {
+    await Banco.sessao();
+    if (!Banco.ehAdmin()) throw new Error("Esta página é exclusiva da Conta Suprema e dos administradores.");
+    $("novoUsuario").hidden = !Banco.ehSuprema();
+    $("gestao").hidden = false;
+    avisar("Carregando contas…");
+    await carregar();
+    avisar("");
+    const alvo = new URLSearchParams(location.search).get("editar");
+    const conta = alvo && contas.find(c => c.id === alvo);
+    if (conta) abrirEdicao(conta);
+  } catch (erro) { avisar(erro.message); }
 })();
-
-let alvoEdicao=null;
-const dialogEditar=document.getElementById("editarUsuario");
-function abrirEdicao(usuario){
-  if(ocupado)return;alvoEdicao=usuario;
-  document.getElementById("editarNome").value=usuario.nome;
-  document.getElementById("editarEmail").value=usuario.email;
-  document.getElementById("editarPerfil").value=Banco.nomesPerfis[usuario.perfil]?usuario.perfil:"colaborador";
-  document.getElementById("editarPerfil").disabled=usuario.principal;
-  for(const campo of document.querySelectorAll('#editarEmpresas input')){campo.checked=(usuario.empresas || []).includes(campo.value);campo.disabled=usuario.principal;}
-  document.getElementById("erroEditar").textContent="";dialogEditar.showModal();
-}
-dialogEditar.addEventListener("cancel",e=>{if(ocupado)e.preventDefault();});
-document.getElementById("cancelarEdicao").addEventListener("click",()=>{if(!ocupado)dialogEditar.close();});
-document.getElementById("formEditar").addEventListener("submit",async e=>{
-  e.preventDefault();if(ocupado||!alvoEdicao)return;
-  if(!empresasSelecionadas("editarEmpresas").length){document.getElementById("erroEditar").textContent="Selecione pelo menos uma empresa.";return;}
-  bloquear(true);for(const b of dialogEditar.querySelectorAll("button"))b.disabled=true;
-  const mensagem=document.getElementById("erroEditar");mensagem.textContent="Salvando…";
-  try{
-    const r=await GestaoUsuarios.chamar({acao:"editar",id:alvoEdicao.id,nome:document.getElementById("editarNome").value,email:document.getElementById("editarEmail").value,perfil:document.getElementById("editarPerfil").value,empresas:empresasSelecionadas("editarEmpresas")});
-    dialogEditar.close();statusUsuarios.textContent="Usuário atualizado.";
-    if(r.propriaConta&&r.emailAlterado){statusUsuarios.textContent="Seu e-mail mudou. Entre novamente com o novo endereço.";await Banco.sair();location.replace("login.html");return;}
-    try{await carregarUsuarios();}catch{statusUsuarios.textContent+=" Clique em Atualizar lista para conferir.";}
-  }catch(erro){mensagem.textContent=erro.message;}
-  finally{bloquear(false);for(const b of dialogEditar.querySelectorAll("button"))b.disabled=false;}
-});
-async function excluirUsuario(usuario){
-  if(ocupado||usuario.principal)return;
-  if(!(await UI.confirmar({titulo:"Excluir conta?",mensagem:`Excluir definitivamente a conta ${usuario.email}? Os documentos serão preservados. Esta ação não pode ser desfeita.`,confirmar:"Excluir conta",perigo:true})))return;
-  bloquear(true);statusUsuarios.textContent="Excluindo usuário…";
-  try{await GestaoUsuarios.chamar({acao:"excluir",id:usuario.id,confirmacao:usuario.id});statusUsuarios.textContent="Conta excluída. Documentos preservados.";
-    try{await carregarUsuarios();}catch{statusUsuarios.textContent+=" Clique em Atualizar lista para conferir.";}
-  }catch(erro){statusUsuarios.textContent=erro.message;}
-  finally{bloquear(false);}
-}
-
-function empresasSelecionadas(id){return Array.from(document.querySelectorAll(`#${id} input:checked`),campo=>campo.value);}

@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0a0b0c">
+  <title>Produtos · Portal Marmoraria</title>
+  <meta name="description" content="Pedras e superfícies com preço de custo, preço de venda e histórico de reajustes.">
+  <link rel="icon" type="image/png" href="../../img/portal-simbolo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Visual do Portal (padrão) -->
+  <link rel="stylesheet" href="../css/tokens.css">
+  <link rel="stylesheet" href="../css/base.css">
+  <link rel="stylesheet" href="../css/layout.css">
+  <link rel="stylesheet" href="../css/components.css">
+  <!-- Módulo de orçamentos (Marmoraria Pro), ajustado ao visual do Portal -->
+  <link rel="stylesheet" href="css/pro.css">
+  <link rel="stylesheet" href="css/componentes.css">
+  <link rel="stylesheet" href="css/paginas.css">
+
+  <script>document.documentElement.classList.add("auth-pending");</script>
+  <script type="module" src="js/paginas/produtos.js"></script>
+</head>
+<body data-page="pro-produtos">
+  <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
+  <div class="app-layout">
+    <aside class="sidebar" id="sidebar" aria-label="Menu lateral"></aside>
+    <div class="app-main">
+      <header class="topbar">
+        <nav class="topbar-context" aria-label="Você está em">
+          <a href="../../index.html">Início</a><span class="sep" aria-hidden="true">/</span><span>Cadastros</span><span class="sep" aria-hidden="true">/</span><strong>Produtos</strong>
+        </nav>
+      </header>
+
+      <main id="conteudo" class="page page-wide mpro" tabindex="-1">
+        <header class="pagina-cabecalho">
+          <div>
+            <h1>Produtos</h1>
+            <p>Pedras e superfícies com preço de custo, preço de venda e histórico de reajustes.</p>
+          </div>
+          <div class="pagina-acoes">
+            <div class="segmentado" id="empresas" role="radiogroup" aria-label="Empresa" hidden></div>
+            <button type="button" class="botao botao-primario" id="novoProduto" disabled>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+              Novo produto
+            </button>
+          </div>
+        </header>
+
+        <!-- Erro de conexão/configuração (preenchido pelo script) -->
+        <div class="alerta alerta-erro" id="erroGeral" role="alert" hidden></div>
+
+        <section class="painel" aria-labelledby="tituloLista">
+          <h2 class="sr-only" id="tituloLista">Lista de produtos</h2>
+          <div class="barra-filtros">
+            <label class="campo campo-busca">
+              <span class="sr-only">Pesquisar</span>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>
+              <input type="search" id="busca" class="entrada" placeholder="Pesquisar por código, nome ou cor" autocomplete="off">
+            </label>
+            <label class="campo">
+              <span class="sr-only">Categoria</span>
+              <select id="filtroCategoria" class="entrada">
+                <option value="">Todas as categorias</option>
+              </select>
+            </label>
+            <label class="campo">
+              <span class="sr-only">Situação</span>
+              <select id="filtroStatus" class="entrada">
+                <option value="ativos">Ativos</option>
+                <option value="inativos">Inativos</option>
+                <option value="todos">Ativos e inativos</option>
+              </select>
+            </label>
+            <p class="barra-filtros-contagem" id="contagem" aria-live="polite"></p>
+          </div>
+
+          <div class="tabela-rolagem">
+            <table class="tabela tabela-produtos" aria-describedby="contagem">
+              <thead>
+                <tr>
+                  <th scope="col">Código</th>
+                  <th scope="col">Produto</th>
+                  <th scope="col">Categoria</th>
+                  <th scope="col" class="num col-custo">Custo</th>
+                  <th scope="col" class="num">Venda</th>
+                  <th scope="col" class="num col-custo"><abbr title="Quanto a venda está acima do custo, em % do custo">Markup</abbr></th>
+                  <th scope="col" class="num col-custo"><abbr title="Quanto do preço de venda é lucro bruto, em % da venda">Margem</abbr></th>
+                  <th scope="col">Situação</th>
+                  <th scope="col"><span class="sr-only">Ações</span></th>
+                </tr>
+              </thead>
+              <tbody id="linhas"></tbody>
+            </table>
+          </div>
+
+          <div class="estado-vazio" id="vazio" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7.5 12 3.5l8 4v9l-8 4-8-4z"/><path d="M8 9.5c2 1.4 3 3.2 3.4 6.4M14.5 8.5c-.6 1.6-.4 3.1.6 4.6"/></svg>
+            <h3 id="vazioTitulo">Nenhum produto cadastrado</h3>
+            <p id="vazioTexto">Cadastre a primeira pedra com o preço de custo e de venda.</p>
+            <button type="button" class="botao botao-secundario" id="vazioAcao">Cadastrar produto</button>
+          </div>
+
+          <nav class="paginacao" id="paginacao" aria-label="Páginas" hidden>
+            <button type="button" class="botao botao-fantasma botao-pequeno" id="paginaAnterior">Anterior</button>
+            <span id="paginaAtual" class="num"></span>
+            <button type="button" class="botao botao-fantasma botao-pequeno" id="paginaSeguinte">Próxima</button>
+          </nav>
+        </section>
+      </main>
+
+      <footer class="app-footer">© <span id="ano"></span> Portal Marmoraria · Desenvolvido por <strong>Eduardo Mathias</strong></footer>
+    </div>
+  </div>
+
+
+  <!-- Cadastro / edição -->
+  <dialog class="dialogo dialogo-largo" id="dialogoProduto" aria-labelledby="dialogoProdutoTitulo">
+    <form id="formProduto" novalidate>
+      <header class="dialogo-cabecalho">
+        <div>
+          <h2 id="dialogoProdutoTitulo">Novo produto</h2>
+          <p class="dialogo-subtitulo" id="dialogoProdutoSubtitulo"></p>
+        </div>
+        <button type="button" class="botao botao-icone" data-fechar aria-label="Fechar">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+        </button>
+      </header>
+
+      <div class="dialogo-corpo">
+        <div class="alerta alerta-erro" id="erroFormulario" role="alert" hidden></div>
+
+        <fieldset class="grupo">
+          <legend>Identificação</legend>
+          <div class="grade-campos">
+            <div class="campo span-2">
+              <label for="codigo">Código <span class="obrigatorio" aria-hidden="true">*</span></label>
+              <input id="codigo" name="codigo" class="entrada entrada-mono" required maxlength="30" autocomplete="off" spellcheck="false" aria-describedby="codigoAjuda codigoErro" placeholder="VL-30">
+              <p class="campo-ajuda" id="codigoAjuda">Único na empresa. Um código por espessura.</p>
+              <p class="campo-erro" id="codigoErro"></p>
+            </div>
+            <div class="campo span-4">
+              <label for="nome">Nome <span class="obrigatorio" aria-hidden="true">*</span></label>
+              <input id="nome" name="nome" class="entrada" required maxlength="160" autocomplete="off" aria-describedby="nomeErro" placeholder="Verde Labrador">
+              <p class="campo-erro" id="nomeErro"></p>
+            </div>
+            <div class="campo span-2">
+              <label for="categoria">Categoria <span class="obrigatorio" aria-hidden="true">*</span></label>
+              <select id="categoria" name="categoria" class="entrada" required aria-describedby="categoriaErro"></select>
+              <p class="campo-erro" id="categoriaErro"></p>
+            </div>
+            <div class="campo span-2">
+              <label for="unidade">Unidade de venda <span class="obrigatorio" aria-hidden="true">*</span></label>
+              <select id="unidade" name="unidade" class="entrada" required aria-describedby="unidadeErro"></select>
+              <p class="campo-erro" id="unidadeErro"></p>
+            </div>
+            <div class="campo span-2">
+              <label for="espessura_mm">Espessura (mm)</label>
+              <input id="espessura_mm" name="espessura_mm" class="entrada entrada-mono" inputmode="decimal" autocomplete="off" aria-describedby="espessura_mmErro" placeholder="30">
+              <p class="campo-erro" id="espessura_mmErro"></p>
+            </div>
+            <div class="campo span-2">
+              <label for="cor">Cor</label>
+              <input id="cor" name="cor" class="entrada" maxlength="80" autocomplete="off" aria-describedby="corErro" placeholder="Verde escuro">
+              <p class="campo-erro" id="corErro"></p>
+            </div>
+            <div class="campo span-4">
+              <label for="descricao">Descrição</label>
+              <input id="descricao" name="descricao" class="entrada" maxlength="2000" autocomplete="off" aria-describedby="descricaoErro">
+              <p class="campo-erro" id="descricaoErro"></p>
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset class="grupo">
+          <legend>Preços</legend>
+          <div class="grade-campos">
+            <div class="campo span-2" id="campoCusto">
+              <label for="preco_custo">Preço de custo <span class="obrigatorio" aria-hidden="true">*</span></label>
+              <div class="entrada-moeda">
+                <span aria-hidden="true">R$</span>
+                <input id="preco_custo" name="preco_custo" class="entrada entrada-mono" required inputmode="decimal" autocomplete="off" aria-describedby="preco_custoOrigem preco_custoAnterior preco_custoErro" placeholder="0,00">
+              </div>
+              <p class="campo-ajuda" id="preco_custoOrigem"></p>
+              <p class="campo-ajuda campo-anterior" id="preco_custoAnterior"></p>
+              <p class="campo-erro" id="preco_custoErro"></p>
+            </div>
+            <div class="campo span-2">
+              <label for="preco_venda">Preço de venda <span class="obrigatorio" aria-hidden="true">*</span></label>
+              <div class="entrada-moeda">
+                <span aria-hidden="true">R$</span>
+                <input id="preco_venda" name="preco_venda" class="entrada entrada-mono" required inputmode="decimal" autocomplete="off" aria-describedby="preco_vendaAnterior preco_vendaErro" placeholder="0,00">
+              </div>
+              <p class="campo-ajuda campo-anterior" id="preco_vendaAnterior"></p>
+              <p class="campo-erro" id="preco_vendaErro"></p>
+            </div>
+            <div class="indicadores-preco span-2" id="indicadoresPreco" aria-live="polite">
+              <div>
+                <span>Markup</span>
+                <strong class="num" id="indicadorMarkup">—</strong>
+              </div>
+              <div>
+                <span>Margem</span>
+                <strong class="num" id="indicadorMargem">—</strong>
+              </div>
+            </div>
+          </div>
+          <p class="nota">O preço de venda não muda sozinho quando o custo muda. Todo reajuste fica registrado no histórico.</p>
+        </fieldset>
+
+        <fieldset class="grupo">
+          <legend>Observações</legend>
+          <div class="campo">
+            <label for="observacoes" class="sr-only">Observações</label>
+            <textarea id="observacoes" name="observacoes" class="entrada" rows="3" maxlength="2000" aria-describedby="observacoesErro"></textarea>
+            <p class="campo-erro" id="observacoesErro"></p>
+          </div>
+        </fieldset>
+
+        <dl class="metadados" id="metadados" hidden>
+          <div><dt>Cadastrado em</dt><dd id="metaCriado"></dd></div>
+          <div><dt>Última alteração</dt><dd id="metaAlterado"></dd></div>
+          <div><dt>Situação</dt><dd id="metaSituacao"></dd></div>
+        </dl>
+      </div>
+
+      <footer class="dialogo-rodape">
+        <button type="button" class="botao botao-fantasma" data-fechar>Cancelar</button>
+        <button type="submit" class="botao botao-primario" id="salvarProduto">Salvar produto</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <!-- Histórico de preços -->
+  <dialog class="dialogo dialogo-largo" id="dialogoHistorico" aria-labelledby="dialogoHistoricoTitulo">
+    <header class="dialogo-cabecalho">
+      <div>
+        <h2 id="dialogoHistoricoTitulo">Histórico de preços</h2>
+        <p class="dialogo-subtitulo" id="dialogoHistoricoSubtitulo"></p>
+      </div>
+      <button type="button" class="botao botao-icone" data-fechar aria-label="Fechar">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </header>
+    <div class="dialogo-corpo" id="historicoCorpo" aria-busy="false"></div>
+    <footer class="dialogo-rodape">
+      <button type="button" class="botao botao-secundario" data-fechar>Fechar</button>
+    </footer>
+  </dialog>
+
+  <!-- Fornecedores e preços de compra do produto -->
+  <dialog class="dialogo dialogo-largo" id="dialogoFornecedores" aria-labelledby="dialogoFornecedoresTitulo">
+    <header class="dialogo-cabecalho">
+      <div>
+        <h2 id="dialogoFornecedoresTitulo">Fornecedores e preços de compra</h2>
+        <p class="dialogo-subtitulo" id="dialogoFornecedoresSubtitulo"></p>
+      </div>
+      <button type="button" class="botao botao-icone" data-fechar aria-label="Fechar">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </header>
+    <div class="dialogo-corpo">
+      <div class="resumo-custo">
+        <p id="custoResumo"></p>
+        <button type="button" class="botao botao-fantasma botao-pequeno" id="voltarCustoManual" hidden>Voltar para custo manual</button>
+      </div>
+
+      <div id="fornecedoresCorpo" aria-busy="false" aria-live="polite"></div>
+
+      <form id="formPrecoFornecedor" class="form-preco" novalidate hidden>
+        <fieldset class="grupo">
+          <legend>Adicionar ou atualizar preço de compra</legend>
+          <div class="grade-preco">
+            <div class="campo">
+              <label for="precoFornecedor">Fornecedor</label>
+              <select id="precoFornecedor" class="entrada" aria-describedby="precoCompraErro"></select>
+            </div>
+            <div class="campo">
+              <label for="precoCompra">Preço de compra</label>
+              <div class="entrada-moeda">
+                <span aria-hidden="true">R$</span>
+                <input id="precoCompra" class="entrada entrada-mono" inputmode="decimal" autocomplete="off" placeholder="0,00" aria-describedby="precoCompraErro">
+              </div>
+            </div>
+            <div class="campo campo-botao">
+              <button type="submit" class="botao botao-secundario" id="salvarPrecoFornecedor">Adicionar preço</button>
+            </div>
+          </div>
+          <p class="campo-erro" id="precoCompraErro"></p>
+          <p class="nota" id="semFornecedores" hidden>Não há fornecedores ativos nesta empresa. <a href="fornecedores.html">Cadastre fornecedores</a> primeiro.</p>
+        </fieldset>
+      </form>
+      <p class="nota">Preço de compra é o que a marmoraria paga ao fornecedor. Ele não altera o preço de venda.</p>
+    </div>
+    <footer class="dialogo-rodape">
+      <button type="button" class="botao botao-secundario" data-fechar>Fechar</button>
+    </footer>
+  </dialog>
+
+  <!-- Avisos rápidos (toasts) -->
+  <div class="avisos" id="avisos" role="status" aria-live="polite"></div>
+
+  <!-- Sessão, menu e proteção: os mesmos de todas as páginas do Portal -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.102.0/dist/umd/supabase.js"></script>
+  <script src="../js/config.js"></script>
+  <script src="../js/banco.js"></script>
+  <script src="../js/ui.js"></script>
+  <script src="../js/proteger.js"></script>
+</body>
+</html>

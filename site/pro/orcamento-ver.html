@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0a0b0c">
+  <title>Orçamento · Portal Marmoraria</title>
+  <meta name="description" content="Orçamento salvo, com os preços gravados no dia em que foi feito.">
+  <link rel="icon" type="image/png" href="../../img/portal-simbolo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Visual do Portal (padrão) -->
+  <link rel="stylesheet" href="../css/tokens.css">
+  <link rel="stylesheet" href="../css/base.css">
+  <link rel="stylesheet" href="../css/layout.css">
+  <link rel="stylesheet" href="../css/components.css">
+  <!-- Módulo de orçamentos (Marmoraria Pro), ajustado ao visual do Portal -->
+  <link rel="stylesheet" href="css/pro.css">
+  <link rel="stylesheet" href="css/componentes.css">
+  <link rel="stylesheet" href="css/paginas.css">
+  <link rel="stylesheet" href="css/orcamento.css">
+  <link rel="stylesheet" href="css/historico.css">
+  <script>document.documentElement.classList.add("auth-pending");</script>
+  <script type="module" src="js/paginas/orcamento-ver.js"></script>
+</head>
+<body data-page="pro-orcamento-ver">
+  <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
+  <div class="app-layout">
+    <aside class="sidebar" id="sidebar" aria-label="Menu lateral"></aside>
+    <div class="app-main">
+      <header class="topbar">
+        <nav class="topbar-context" aria-label="Você está em">
+          <a href="../../index.html">Início</a><span class="sep" aria-hidden="true">/</span><a href="painel.html">Orçamentos</a><span class="sep" aria-hidden="true">/</span><strong>Orçamento</strong>
+        </nav>
+      </header>
+
+      <main id="conteudo" class="page page-wide mpro" tabindex="-1">
+        <header class="pagina-cabecalho">
+          <div>
+            <h1>Orçamento</h1>
+            <div class="ver-cabecalho-numero" id="cabecalhoNumero" hidden>
+              <span class="ver-numero" id="numero"></span>
+              <span class="selo" id="status"></span>
+            </div>
+          </div>
+          <div class="pagina-acoes">
+            <a class="botao botao-secundario" id="voltar" href="historico.html">Voltar ao histórico</a>
+          </div>
+        </header>
+
+        <div class="alerta alerta-sucesso" id="salvo" role="status" hidden></div>
+        <div class="alerta alerta-erro" id="erroGeral" role="alert" hidden></div>
+
+        <div class="ver-layout" id="detalhe" aria-busy="true" hidden>
+          <div class="ver-coluna">
+            <section class="painel" aria-labelledby="secDados">
+              <header class="ver-secao-cabecalho"><h2 id="secDados">Cliente e dados</h2></header>
+              <div class="ver-secao-corpo">
+                <dl class="ver-dados" id="dados"></dl>
+              </div>
+            </section>
+
+            <section class="painel" aria-labelledby="secPecas">
+              <header class="ver-secao-cabecalho"><h2 id="secPecas">Peças</h2></header>
+              <div id="pecas" class="ver-pecas"></div>
+            </section>
+
+            <section class="painel" aria-labelledby="secGerais" id="secaoGerais" hidden>
+              <header class="ver-secao-cabecalho"><h2 id="secGerais">Serviços do orçamento</h2></header>
+              <ul class="ver-linhas ver-secao-corpo" id="gerais"></ul>
+            </section>
+
+            <section class="painel" aria-labelledby="secHistoricoStatus">
+              <header class="ver-secao-cabecalho"><h2 id="secHistoricoStatus">Histórico de status</h2></header>
+              <ol class="ver-linhas ver-secao-corpo ver-historico-status" id="historicoStatus"></ol>
+            </section>
+
+            <section class="painel" aria-labelledby="secCondicoes" id="secaoCondicoes" hidden>
+              <header class="ver-secao-cabecalho"><h2 id="secCondicoes">Condições e observações</h2></header>
+              <div class="ver-secao-corpo">
+                <dl class="ver-dados" id="condicoes"></dl>
+              </div>
+            </section>
+          </div>
+
+          <aside class="painel ver-resumo" aria-labelledby="secResumo">
+            <h2 id="secResumo">Valores</h2>
+            <dl class="orc-totais" id="totais"></dl>
+            <p class="ver-preservado" id="preservado"></p>
+            <div class="alerta alerta-erro ver-erro-acao" id="erroAcao" role="alert" hidden></div>
+            <div class="ver-acoes">
+              <a class="botao botao-primario" id="editar" href="#" hidden>Editar orçamento</a>
+              <a class="botao botao-secundario" id="duplicar" href="#">Duplicar</a>
+              <a class="botao botao-secundario" id="resumo" href="#">Resumo para o cliente</a>
+            </div>
+            <p class="ver-travado" id="travado" hidden></p>
+            <div class="ver-status" role="group" aria-labelledby="tituloStatus">
+              <h3 id="tituloStatus">Mudar status</h3>
+              <div class="ver-status-botoes" id="botoesStatus"></div>
+              <p class="nota" id="semTransicao" hidden>Orçamento cancelado: o status não muda mais. Para retomar, duplique.</p>
+            </div>
+            <button type="button" class="botao botao-fantasma botao-perigo-texto" id="excluir" hidden>Excluir rascunho</button>
+          </aside>
+        </div>
+      </main>
+
+      <footer class="app-footer">© <span id="ano"></span> Portal Marmoraria · Desenvolvido por <strong>Eduardo Mathias</strong></footer>
+    </div>
+  </div>
+
+
+  <div class="avisos" id="avisos" role="status" aria-live="polite"></div>
+
+  <!-- Sessão, menu e proteção: os mesmos de todas as páginas do Portal -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.102.0/dist/umd/supabase.js"></script>
+  <script src="../js/config.js"></script>
+  <script src="../js/banco.js"></script>
+  <script src="../js/ui.js"></script>
+  <script src="../js/proteger.js"></script>
+</body>
+</html>

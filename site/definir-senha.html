@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="auth-pending">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#0a0b0c">
+  <title>Defina sua senha · Portal Marmoraria</title>
+  <link rel="icon" type="image/png" href="../img/portal-simbolo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/login.css">
+</head>
+<body class="login-page">
+  <main class="login-shell">
+    <section class="login-panel" aria-labelledby="tituloSenha">
+      <a href="../index.html" class="login-brand" aria-label="Portal Marmoraria">
+        <img src="../img/portal-simbolo.png" alt="" width="22" height="42">
+        <span><strong>Portal</strong><span>Marmoraria</span></span>
+      </a>
+
+      <div class="login-body">
+        <h1 class="login-title" id="tituloSenha">Defina sua senha</h1>
+        <p class="login-subtitle" id="saudacao">Você entrou com uma senha temporária. Crie a sua senha para continuar.</p>
+
+        <form id="formSenha" class="form-area">
+          <div class="field">
+            <label for="novaSenha">Nova senha</label>
+            <div class="input-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V8a4 4 0 0 1 8 0v2"/></svg>
+              <input class="input" id="novaSenha" type="password" autocomplete="new-password" minlength="8" maxlength="72" required aria-describedby="dicaSenha">
+            </div>
+            <p class="helper" id="dicaSenha">Mínimo de 8 caracteres. Não use a senha temporária.</p>
+          </div>
+          <div class="field">
+            <label for="confirmarSenha">Confirme a nova senha</label>
+            <div class="input-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V8a4 4 0 0 1 8 0v2"/></svg>
+              <input class="input" id="confirmarSenha" type="password" autocomplete="new-password" minlength="8" maxlength="72" required>
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary btn-block submit-btn" id="salvar"><span id="textoSalvar">Salvar e entrar</span></button>
+          <p id="status" class="status" role="status" aria-live="polite"></p>
+        </form>
+        <button type="button" class="btn btn-ghost btn-block" id="sair">Sair</button>
+      </div>
+
+      <p class="login-foot">A senha temporária vale só para este primeiro acesso. Se ela não funcionar mais, peça outra ao administrador.</p>
+    </section>
+
+    <section class="login-slab" aria-hidden="true">
+      <div class="slab-content">
+        <img src="../img/portal-simbolo.png" alt="" class="slab-symbol" width="64" height="120">
+        <p class="slab-title">Contratos, recibos e orçamentos da MS e da JD Marmoraria em um só lugar.</p>
+        <ul class="slab-list">
+          <li><span class="company-badge ms">MS</span><span class="company-badge jd">JD</span> Identidade de cada empresa no PDF</li>
+          <li>Documentos salvos na nuvem com histórico e versões</li>
+          <li>Acesso conforme as permissões de cada pessoa</li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.102.0/dist/umd/supabase.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/banco.js"></script>
+  <script src="js/gestao-api.js"></script>
+  <script src="js/definir-senha.js"></script>
+</body>
+</html>

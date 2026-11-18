@@ -1,0 +1,86 @@
+/* ==========================================================================
+   Resumo comercial (Etapa 12)
+   Na tela: barra de opções + "folha" branca, como o papel que o cliente recebe.
+   Na impressão: só a folha, em A4, preto no branco.
+   ========================================================================== */
+.resumo-barra { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-3) var(--sp-5); padding: var(--sp-3) var(--sp-4); margin-bottom: var(--sp-4); }
+.resumo-opcao { display: inline-flex; align-items: center; gap: var(--sp-2); min-height: 32px; font-size: var(--fs-sm); color: var(--text); cursor: pointer; }
+.resumo-opcao input { width: 18px; height: 18px; accent-color: var(--accent); }
+.resumo-barra-acoes { display: flex; gap: var(--sp-2); flex-wrap: wrap; margin-left: auto; }
+.alerta-aviso { background: var(--warning-tint); border-color: rgba(227, 178, 90, .35); color: #f3d9a6; }
+
+/* ---------- Folha ---------- */
+.folha {
+  --papel: #ffffff; --tinta: #1b1d1f; --tinta-suave: #5b6168; --linha-folha: #dcdfe3; --destaque-folha: #0f5c54;
+  max-width: 820px; margin: 0 auto; padding: 48px 56px;
+  border-radius: var(--r-md); background: var(--papel); color: var(--tinta);
+  box-shadow: 0 10px 40px rgba(0, 0, 0, .45);
+  font-size: 14px; line-height: 1.5;
+}
+.folha h1, .folha h2, .folha h3, .folha h4 { color: var(--tinta); letter-spacing: normal; }
+.folha h3 { margin: 0 0 8px; font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--tinta-suave); }
+.folha p { margin: 0; }
+.folha-suave { color: var(--tinta-suave); }
+.folha-texto { white-space: pre-line; }
+.folha-valor { font-family: var(--font-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.folha-cabecalho { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; padding-bottom: 20px; border-bottom: 2px solid var(--tinta); }
+.folha-empresa { display: grid; gap: 2px; font-size: 12px; color: var(--tinta-suave); }
+.folha-empresa-nome { font-size: 22px; font-weight: 800; line-height: 1.2; color: var(--tinta); }
+.folha-identificacao { display: grid; gap: 4px; margin: 0; text-align: right; flex-shrink: 0; }
+.folha-identificacao div { display: flex; justify-content: flex-end; gap: 10px; font-size: 12px; }
+.folha-identificacao dt { color: var(--tinta-suave); }
+.folha-identificacao dd { margin: 0; font-family: var(--font-mono); }
+.folha-numero { font-size: 16px; font-weight: 600; color: var(--destaque-folha); }
+
+.folha-bloco { padding: 18px 0; border-bottom: 1px solid var(--linha-folha); }
+.folha-bloco:last-of-type { border-bottom: 0; }
+.folha-cliente-nome { font-size: 16px; font-weight: 700; }
+.folha-descricao { margin-top: 8px !important; }
+
+.folha-itens { margin: 0; padding: 0; list-style: none; display: grid; }
+.folha-item { padding: 10px 0; border-top: 1px dashed var(--linha-folha); break-inside: avoid; }
+.folha-item:first-child { border-top: 0; padding-top: 0; }
+.folha-item-topo { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; }
+.folha-item-topo h4 { margin: 0; font-size: 14px; font-weight: 700; }
+.folha-item-numero { color: var(--tinta-suave); font-weight: 600; }
+.folha-item-linha { font-size: 13px; color: var(--tinta); }
+.folha-calculo { margin: 6px 0 0; padding: 6px 10px; list-style: none; border-left: 2px solid var(--linha-folha); font-family: var(--font-mono); font-size: 11px; color: var(--tinta-suave); }
+
+.folha-servicos { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; }
+.folha-servicos li { display: flex; justify-content: space-between; gap: 16px; break-inside: avoid; }
+
+.folha-totais-bloco { display: flex; justify-content: flex-end; break-inside: avoid; }
+.folha-totais { display: grid; gap: 4px; min-width: 300px; margin: 0; }
+.folha-totais div { display: flex; justify-content: space-between; gap: 24px; }
+.folha-totais dt { color: var(--tinta-suave); }
+.folha-totais dd { margin: 0; font-family: var(--font-mono); }
+.folha-total { margin-top: 6px; padding-top: 8px; border-top: 2px solid var(--tinta); }
+.folha-total dt { font-weight: 800; color: var(--tinta) !important; }
+.folha-total dd { font-size: 20px; font-weight: 600; color: var(--destaque-folha); }
+
+.folha-rodape { padding-top: 16px; font-size: 11px; color: var(--tinta-suave); display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+
+@media (max-width: 767px) {
+  .resumo-barra-acoes { margin-left: 0; width: 100%; }
+  .resumo-barra-acoes .botao { flex: 1 1 auto; }
+  .folha { padding: 24px 18px; }
+  .folha-cabecalho { flex-direction: column; }
+  .folha-identificacao { text-align: left; }
+  .folha-identificacao div { justify-content: flex-start; }
+  .folha-totais { min-width: 0; width: 100%; }
+}
+
+/* ---------- Impressão / PDF ---------- */
+@page { size: A4; margin: 14mm 14mm 16mm; }
+@media print {
+  :root { color-scheme: light; }
+  html, body { background: #ffffff !important; }
+  .link-pular, #menu-lateral, .menu-lateral, #topo, .pagina-cabecalho, .resumo-barra, .alerta, .avisos, dialog { display: none !important; }
+  .app, .app-principal, .pagina { display: block !important; margin: 0 !important; padding: 0 !important; max-width: none !important; min-height: 0 !important; background: #ffffff !important; }
+  .folha { max-width: none; padding: 0; border-radius: 0; box-shadow: none; font-size: 11pt; }
+  .folha-item, .folha-totais-bloco, .folha-servicos li, .folha-cliente, .folha-cabecalho, .folha-rodape { break-inside: avoid; }
+  .folha h3 { break-after: avoid; }
+  .folha-bloco > .folha-texto { break-before: avoid; break-inside: avoid; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}

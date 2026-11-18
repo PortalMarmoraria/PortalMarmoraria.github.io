@@ -1,0 +1,30 @@
+/* ==========================================================================
+   Módulo de orçamentos (Marmoraria Pro) dentro do Portal Marmoraria.
+
+   O visual vem do Portal (site/css/tokens.css, base.css, layout.css,
+   components.css). Aqui fica SÓ o que o Portal não tem:
+
+   1. Apelidos: o Pro usava alguns nomes de variável diferentes para as mesmas
+      medidas do Portal. Os valores são os do Portal.
+   2. Base do módulo: o Portal NÃO zera margens de títulos e parágrafos, de
+      propósito (a prévia dos PDFs depende disso). As telas do módulo zeram,
+      mas só dentro de .mpro (o <main> das telas do módulo) e dos diálogos e
+      avisos do módulo. Nada aqui alcança as páginas de documentos do Portal.
+      :where() mantém a especificidade mínima (como as regras de elemento do
+      Pro originais), para que classes como .botao continuem prevalecendo.
+   ========================================================================== */
+:root {
+  --menu-w: var(--sidebar-w);
+  --menu-trilho: var(--sidebar-rail);
+  --topo-h: var(--topbar-h);
+  --conteudo-max: var(--content-max);
+  --z-topo: 30;
+  --z-fundo: var(--z-backdrop);
+  --z-menu: var(--z-sidebar);
+  --z-modal: var(--z-sheet);
+}
+
+:where(.mpro, .dialogo, .avisos) :where(h1, h2, h3, h4, p) { margin: 0; }
+:where(.mpro, .dialogo) :where(h1, h2, h3, h4) { color: var(--carrara); letter-spacing: var(--tracking-tight); line-height: var(--lh-tight); }
+:where(.mpro, .dialogo) a { color: var(--accent-soft); }
+:where(.mpro, .dialogo) :where(img, svg) { display: block; max-width: 100%; }

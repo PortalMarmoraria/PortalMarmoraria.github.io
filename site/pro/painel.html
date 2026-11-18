@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0a0b0c">
+  <title>Painel de orçamentos · Portal Marmoraria</title>
+  <meta name="description" content="Visão geral dos orçamentos do período: quantidade, valor orçado, aprovação e materiais mais orçados.">
+  <link rel="icon" type="image/png" href="../../img/portal-simbolo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Visual do Portal (padrão) -->
+  <link rel="stylesheet" href="../css/tokens.css">
+  <link rel="stylesheet" href="../css/base.css">
+  <link rel="stylesheet" href="../css/layout.css">
+  <link rel="stylesheet" href="../css/components.css">
+  <!-- Módulo de orçamentos (Marmoraria Pro), ajustado ao visual do Portal -->
+  <link rel="stylesheet" href="css/pro.css">
+  <link rel="stylesheet" href="css/componentes.css">
+  <link rel="stylesheet" href="css/paginas.css">
+  <link rel="stylesheet" href="css/painel.css">
+  <script>document.documentElement.classList.add("auth-pending");</script>
+  <script type="module" src="js/paginas/painel.js"></script>
+</head>
+<body data-page="pro-painel">
+  <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
+  <div class="app-layout">
+    <aside class="sidebar" id="sidebar" aria-label="Menu lateral"></aside>
+    <div class="app-main">
+      <header class="topbar">
+        <nav class="topbar-context" aria-label="Você está em">
+          <a href="../../index.html">Início</a><span class="sep" aria-hidden="true">/</span><strong>Painel de orçamentos</strong>
+        </nav>
+      </header>
+
+      <main id="conteudo" class="page page-wide mpro" tabindex="-1">
+        <header class="pagina-cabecalho">
+          <div>
+            <h1>Painel de orçamentos</h1>
+            <p>Visão geral dos orçamentos do período. Valor orçado é o que foi proposto aos clientes, não é faturamento.</p>
+          </div>
+          <div class="pagina-acoes">
+            <div class="segmentado" id="empresas" role="radiogroup" aria-label="Empresa" hidden></div>
+            <a class="botao botao-primario" href="orcamento.html" data-permissao="orcamentos.criar">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+              Novo orçamento
+            </a>
+          </div>
+        </header>
+
+        <div class="alerta alerta-erro" id="erroGeral" role="alert" hidden></div>
+
+        <div id="painel" aria-busy="true" hidden>
+          <div class="painel-filtro">
+            <div class="segmentado" id="periodos" role="radiogroup" aria-label="Período"></div>
+            <p class="painel-periodo" id="periodoDetalhe" aria-live="polite"></p>
+          </div>
+
+          <section aria-labelledby="tituloIndicadores">
+            <h2 class="sr-only" id="tituloIndicadores">Indicadores do período</h2>
+            <div class="indicadores" id="indicadores"></div>
+          </section>
+
+          <div class="painel-grade">
+            <section class="painel" aria-labelledby="tituloStatus">
+              <header class="painel-secao-cabecalho">
+                <h2 id="tituloStatus">Por status</h2>
+                <p class="painel-dica">Quantidade e valor orçado no período. Clique para ver a lista.</p>
+              </header>
+              <ul class="lista-barras" id="listaStatus"></ul>
+            </section>
+
+            <section class="painel" aria-labelledby="tituloMateriais">
+              <header class="painel-secao-cabecalho">
+                <h2 id="tituloMateriais">Materiais mais orçados</h2>
+                <p class="painel-dica">Por número de orçamentos no período (sem os cancelados).</p>
+              </header>
+              <ul class="lista-barras" id="listaMateriais"></ul>
+            </section>
+
+            <section class="painel" aria-labelledby="tituloVencendo">
+              <header class="painel-secao-cabecalho">
+                <h2 id="tituloVencendo">Enviados que vencem em até 7 dias</h2>
+                <p class="painel-dica">Aguardando resposta do cliente. Não depende do período.</p>
+              </header>
+              <ul class="lista-simples" id="listaVencendo"></ul>
+            </section>
+
+            <section class="painel" aria-labelledby="tituloRecentes">
+              <header class="painel-secao-cabecalho">
+                <h2 id="tituloRecentes">Mais recentes</h2>
+                <a class="painel-link" href="historico.html">Ver histórico</a>
+              </header>
+              <ul class="lista-simples" id="listaRecentes"></ul>
+            </section>
+          </div>
+        </div>
+      </main>
+
+      <footer class="app-footer">© <span id="ano"></span> Portal Marmoraria · Desenvolvido por <strong>Eduardo Mathias</strong></footer>
+    </div>
+  </div>
+
+  <div class="avisos" id="avisos" role="status" aria-live="polite"></div>
+
+  <!-- Sessão, menu e proteção: os mesmos de todas as páginas do Portal -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.102.0/dist/umd/supabase.js"></script>
+  <script src="../js/config.js"></script>
+  <script src="../js/banco.js"></script>
+  <script src="../js/ui.js"></script>
+  <script src="../js/proteger.js"></script>
+</body>
+</html>

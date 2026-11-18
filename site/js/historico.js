@@ -261,7 +261,7 @@ async function carregar() {
   finally {buscando = false;painelTabela.setAttribute("aria-busy","false");}
 }
 async function excluirDocumento(doc, botao) {
-  if (excluindo || buscando || Banco.perfil?.perfil !== "admin") return;
+  if (excluindo || buscando || !Banco.permite("excluir", doc)) return;
   const confirmado = await UI.confirmar({
     titulo: "Excluir documento?",
     mensagem: `Excluir ${nomesTipos[doc.tipo]} de ${doc.cliente_nome} (${doc.empresa})? Os dados e os PDFs associados serão apagados. Esta ação não pode ser desfeita.`,
@@ -284,7 +284,7 @@ document.getElementById("limparPDFs").addEventListener("click",async()=>{
   try {
     const quantidade = await Banco.limparPendentes();
     statusArquivo.textContent = quantidade < 0
-      ? "Não foi possível consultar as remoções pendentes. Execute banco/atualizar-exclusao-admin.sql no Supabase."
+      ? "Não foi possível consultar as remoções pendentes. Confira a conexão e tente novamente."
       : quantidade ? "Alguns PDFs ainda não puderam ser removidos. Confira sua conexão e tente novamente."
       : "Lote de PDFs pendentes processado. Se houver mais de 20 tarefas, clique novamente para continuar.";
   }catch(erro){statusArquivo.textContent = erro.message;}
@@ -336,8 +336,8 @@ document.getElementById("excluirSelecionado").addEventListener("click",()=>{
     const perfil=await Banco.sessao();
     document.getElementById("conta").textContent=`${perfil.nome} · ${Banco.nomePerfil()}`;
     document.getElementById("arquivo").hidden=false;
-    document.getElementById("limparPDFs").hidden = perfil.perfil !== "admin";
-    document.getElementById("navUsuarios").hidden = !perfil.principal;
+    document.getElementById("limparPDFs").hidden = !Banco.podeEmAlguma("documentos","excluir");
+    document.getElementById("navUsuarios").hidden = !Banco.ehAdmin();
     for(const option of document.getElementById("empresa").options){if(option.value)option.hidden=!perfil.empresas.includes(option.value);}
     await carregar();
   }catch(erro){

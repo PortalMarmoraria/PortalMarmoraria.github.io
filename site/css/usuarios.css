@@ -1,0 +1,88 @@
+/* Gerenciar usuários: conta, empresas e permissões (modelo de níveis). */
+
+.dialog.dialog-conta { width: min(860px, calc(100vw - 32px)); }
+
+.conta-dados { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-4); }
+.field-label { font-size: var(--fs-sm); font-weight: 600; color: var(--text); }
+.conta-ativa { width: fit-content; min-width: 180px; }
+
+.acessos { display: grid; gap: var(--sp-3); padding-top: var(--sp-4); border-top: var(--border); }
+.acessos-cabecalho { display: grid; gap: 2px; }
+.acessos-titulo { margin: 0; font-size: var(--fs-base); font-weight: 700; color: var(--carrara); }
+.acessos-texto { margin: 0; font-size: var(--fs-sm); color: var(--text-muted); }
+.acessos-total {
+  margin: 0; padding: var(--sp-3) var(--sp-4);
+  border: 1px solid rgba(63, 147, 167, .35); border-radius: var(--r-md);
+  background: var(--accent-tint); color: var(--accent-soft); font-size: var(--fs-sm); line-height: var(--lh-snug);
+}
+.acessos-empresas { display: grid; gap: var(--sp-3); }
+
+/* Cartão de uma empresa */
+.acesso-empresa { border: var(--border-strong); border-radius: var(--r-md); background: var(--stone-950); overflow: hidden; }
+.acesso-empresa.is-ms { --cor-empresa: var(--ms); }
+.acesso-empresa.is-jd { --cor-empresa: var(--jd); }
+.acesso-empresa:has(.acesso-liberar input:checked) { border-color: color-mix(in srgb, var(--cor-empresa) 55%, var(--line-strong)); }
+.acesso-topo {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); flex-wrap: wrap;
+  padding: var(--sp-3) var(--sp-4); background: var(--stone-900);
+}
+.acesso-liberar { display: inline-flex; align-items: center; gap: var(--sp-3); font-weight: 700; color: var(--carrara); cursor: pointer; }
+.acesso-liberar input { width: 18px; height: 18px; margin: 0; accent-color: var(--cor-empresa); }
+.acesso-liberar input:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.acesso-atalhos { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.acesso-atalhos[hidden] { display: none; }
+.acesso-resumo { font-size: var(--fs-xs); color: var(--text-muted); font-weight: 600; margin-right: var(--sp-2); }
+
+/* Grade de permissões */
+.acesso-grade { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
+.acesso-grade[hidden] { display: none; }
+.acesso-grade th, .acesso-grade td { padding: 0 var(--sp-3); height: 40px; border-top: var(--border); text-align: center; }
+.acesso-grade thead th { height: 34px; font-size: var(--fs-xs); font-weight: 700; color: var(--text-muted); letter-spacing: var(--tracking-label); background: var(--stone-900); }
+.acesso-grade th[scope="row"], .acesso-grade thead th:first-child { text-align: left; font-weight: 600; color: var(--text); }
+.acesso-grade th[scope="row"] small { display: block; font-weight: 500; font-size: var(--fs-xs); color: var(--text-subtle); }
+.acesso-grade td.na { color: var(--text-subtle); }
+.acesso-grade label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.acesso-grade input[type="checkbox"] { width: 17px; height: 17px; margin: 0; accent-color: var(--accent); cursor: pointer; }
+.acesso-grade input[type="checkbox"]:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.acesso-grade tbody tr:hover { background: var(--stone-900); }
+.acesso-grade .rotulo-celula { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+/* Senha temporária */
+.senha-temp {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4); border: var(--border-strong); border-radius: var(--r-md); background: var(--stone-950);
+}
+.senha-temp code { font-family: var(--font-mono); font-size: var(--fs-xl); color: var(--carrara); letter-spacing: .04em; word-break: break-all; }
+
+.users-table .tag-temp {
+  display: inline-flex; align-items: center; height: 22px; padding: 0 var(--sp-2); margin-left: 6px;
+  border-radius: var(--r-xs); background: var(--warning-tint); color: var(--warning); font-size: var(--fs-xs); font-weight: 700;
+}
+
+/* Barra de ações fixa no rodapé da janela (a grade é longa) */
+.dialog-conta .dialog-actions {
+  position: sticky; bottom: calc(-1 * var(--sp-6)); z-index: 1;
+  margin: 0 calc(-1 * var(--sp-6)) calc(-1 * var(--sp-6));
+  padding: var(--sp-4) var(--sp-6) var(--sp-6);
+  background: var(--stone-900); border-top: var(--border);
+}
+
+@media (max-width: 767px) {
+  .conta-dados { grid-template-columns: 1fr; }
+  .acesso-topo { padding: var(--sp-3); }
+  .acesso-atalhos { width: 100%; }
+  .acesso-resumo { flex: 1 0 100%; }
+  .dialog-conta .dialog-actions {
+    bottom: calc(-1 * var(--sp-5));
+    margin: 0 calc(-1 * var(--sp-5)) calc(-1 * var(--sp-5));
+    padding: var(--sp-3) var(--sp-5) var(--sp-5);
+  }
+  /* Grade vira lista: cada módulo com as ações em linha */
+  .acesso-grade thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .acesso-grade, .acesso-grade tbody, .acesso-grade tr { display: block; width: 100%; }
+  .acesso-grade tr { padding: var(--sp-2) var(--sp-3) var(--sp-3); border-top: var(--border); }
+  .acesso-grade th[scope="row"] { display: block; height: auto; padding: 0 0 6px; border: 0; }
+  .acesso-grade td { display: inline-flex; align-items: center; height: 34px; padding: 0 var(--sp-4) 0 0; border: 0; }
+  .acesso-grade td.na { display: none; }
+  .acesso-grade .rotulo-celula { position: static; width: auto; height: auto; clip: auto; font-size: var(--fs-xs); color: var(--text-muted); }
+}

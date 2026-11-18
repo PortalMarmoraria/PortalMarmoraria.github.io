@@ -25,7 +25,9 @@ const origemGuard = document.currentScript.src;
       if(!Banco.perfil.empresas.includes(empresa)){location.replace(new URL("../../index.html",origemGuard).href);return;}
     }
     document.documentElement.classList.remove("auth-pending");
-  } catch {
-    location.replace(new URL("../login.html", origemGuard).href);
+  } catch (erro) {
+    // Senha temporária: primeiro a pessoa define a própria senha.
+    const destino = erro?.codigo === "trocar_senha" ? "../definir-senha.html" : "../login.html";
+    location.replace(new URL(destino, origemGuard).href);
   }
 })();

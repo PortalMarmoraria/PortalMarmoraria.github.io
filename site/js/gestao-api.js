@@ -10,7 +10,7 @@ const GestaoUsuarios = {
     }
 
     const { data, error } = await cliente.functions.invoke(
-      "dynamic-responder",
+      "portal-contas",
       {
         body: dados,
         headers: {
